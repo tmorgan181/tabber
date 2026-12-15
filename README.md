@@ -1,4 +1,4 @@
-<h1><img src="assets/icon.svg" alt="" width="34" align="absmiddle"> Tabber</h1>
+<h1><a href="https://github.com/tmorgan181/tabber"><img src="assets/icon.svg" alt="" width="34" align="absmiddle"></a> Tabber</h1>
 
 Turns a recording into tabs and MIDI, on your own computer. Works for guitar, bass, drums, singing and full band.
 

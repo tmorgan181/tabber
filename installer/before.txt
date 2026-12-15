@@ -1,0 +1,7 @@
+Tabber turns a recording into tabs and MIDI. It runs on your computer and your recordings are never uploaded.
+
+During setup it downloads Python and the libraries Tabber uses. That is several GB and takes 10 to 20 minutes on a typical connection, so you need to be online.
+
+Two more downloads happen later, the first time you use them: the model that splits a band into instruments (a few hundred MB) and the model that writes out lyrics (about 500 MB).
+
+Setup installs for your account only. It does not need administrator rights and it does not change your PATH.

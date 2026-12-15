@@ -48,10 +48,13 @@ if not "%RC%"=="0" goto failed
 
 echo.
 echo  Step 3 of 3: installing the libraries...
-"%UV%" pip install -p ".venv\Scripts\python.exe" -r requirements.txt
+"%UV%" pip install -p ".venv\Scripts\python.exe" -r requirements.txt --override overrides.txt
 set "RC=%errorlevel%"
 echo %date% %time% pip install exit %RC% >> "%~dp0setup.log"
 if not "%RC%"=="0" goto failed
+
+rem an older install may still have TensorFlow in it: it is no longer used, so take it out
+"%UV%" pip uninstall -p ".venv\Scripts\python.exe" tensorflow tensorflow-intel keras tensorboard tensorboard-data-server >nul 2>&1
 
 rem the download cache is several GB and not needed once everything is installed
 "%UV%" cache clean >nul 2>&1

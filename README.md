@@ -35,7 +35,7 @@ for your account only (no administrator prompt), sets up Python and the librarie
 shortcut. Windows may warn that the installer is from an unknown publisher, because it isn't code-signed. Choose
 **More info**, then **Run anyway**.
 
-The install downloads several GB and takes 10 to 20 minutes. The first full band split and the first lyrics run also
+The install downloads several GB and usually takes 3 to 5 minutes on a fast connection. The first full band split and the first lyrics run also
 download their models (about 500 MB for lyrics). You need an internet connection for those.
 
 **From the source:**

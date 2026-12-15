@@ -1,0 +1,3 @@
+# Basic Pitch lists TensorFlow (about 1.1 GB) as a requirement on Windows, but it also ships a model that runs on
+# onnxruntime, which gives the same notes. This line drops TensorFlow. Install with: uv pip install -r requirements.txt --override overrides.txt
+tensorflow; sys_platform == "never"

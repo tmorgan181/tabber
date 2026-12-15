@@ -27,7 +27,7 @@ InfoBeforeFile=before.txt
 OutputDir=Output
 OutputBaseFilename=Tabber-Setup-{#AppVersion}
 ; Python, torch and the other libraries come to a few GB once unpacked
-ExtraDiskSpaceRequired=5000000000
+ExtraDiskSpaceRequired=3000000000
 SetupLogging=yes
 
 [Tasks]
@@ -42,6 +42,7 @@ Source: "..\run.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\tabber.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\index.html"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\requirements.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\overrides.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\FONT-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
@@ -106,7 +107,7 @@ begin
     if LibrariesCurrent(app) then Exit;
     DeleteFile(app + '\setup-done.flag');
     DeleteFile(app + '\setup-failed.flag');
-    WizardForm.StatusLabel.Caption := 'Installing Python and the libraries. A window shows the progress; this can take 10 to 20 minutes...';
+    WizardForm.StatusLabel.Caption := 'Installing Python and the libraries. A window shows the progress; this usually takes 3 to 5 minutes...';
     WizardForm.FilenameLabel.Caption := '';
     WizardForm.ProgressGauge.Style := npbstMarquee;
     // StartFromExplorer: a program started by this installer can't follow the folder links that Python's installer

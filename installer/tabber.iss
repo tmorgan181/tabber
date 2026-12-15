@@ -45,6 +45,7 @@ Source: "..\requirements.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\FONT-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\examples\*"; DestDir: "{app}\examples"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "tabber.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "setup-libraries.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "launch.vbs"; DestDir: "{app}"; Flags: ignoreversion

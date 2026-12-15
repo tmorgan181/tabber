@@ -9,6 +9,18 @@ import detect, importer, tabber
 app = FastAPI(title="Local audio to tab")
 log = logging.getLogger("tabber")
 SAVED = Path(__file__).with_name("saved")   # finished results, so a file is only processed once
+EXAMPLES = Path(__file__).with_name("examples") / "saved"   # the sample song that comes with the app
+
+def seed_saved(dest=SAVED, src=EXAMPLES):
+    """First run only: put the sample song in Saved so the menu is not empty. Once the folder exists,
+    whatever is in it (or has been deleted from it) is the user's, so this never adds to it again."""
+    if dest.exists() or not src.is_dir(): return False
+    try: shutil.copytree(src, dest)
+    except OSError as e:
+        log.warning("couldn't add the sample song: %s", e); shutil.rmtree(dest, ignore_errors=True); return False
+    return True
+
+seed_saved()
 
 def fingerprint(paths):
     """Same audio -> same key, whatever the files are called. The page computes this too."""

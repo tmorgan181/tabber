@@ -85,5 +85,25 @@ class DrumTests(unittest.TestCase):
         self.assertEqual(sorted(n.pitch for n in inst.notes), [36, 38, 42, 42])
 
 
+class SampleSongTests(unittest.TestCase):
+    KEY = "954a142ae529cff91725cb95ca5bae61117f9b481b5db777b8353843d1675e54"
+
+    def test_sample_song_is_added_on_first_run_only(self):
+        import app
+        with tempfile.TemporaryDirectory() as tmp:
+            saved = Path(tmp) / "saved"
+            self.assertTrue(app.seed_saved(saved, app.EXAMPLES))
+            self.assertTrue((saved / f"{self.KEY}.json").is_file())
+            self.assertTrue((saved / f"{self.KEY}.audio" / "0.m4a").is_file())
+            (saved / f"{self.KEY}.json").unlink()      # the user deleted it
+            self.assertFalse(app.seed_saved(saved, app.EXAMPLES))
+            self.assertFalse((saved / f"{self.KEY}.json").exists())
+
+    def test_sample_save_belongs_to_the_sample_recording(self):
+        import app
+        sample = Path(__file__).with_name("examples") / "sample-guitar.m4a"
+        self.assertEqual(app.fingerprint([sample]), self.KEY)   # so opening the file finds this save
+
+
 if __name__ == "__main__":
     unittest.main()

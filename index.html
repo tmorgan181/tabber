@@ -939,7 +939,10 @@ function drawRoll(){ const W=roll.clientWidth,r=devicePixelRatio||1;
 /* fretboard with true fret spacing, lit by whatever is sounding */
 let lit=null;
 function drawNeck(){ const r=data[part], t=audio.currentTime;
- let now=r.notes.filter(n=>t>=n.start&&t<n.end);
+ /* the fretboard runs a touch ahead of the clock and lets go of a note a touch early, so the dots land with what you hear
+    (a note still rings after the pick, but the dot should not hang on). Raise LEAD if dots still look late, TAIL if they linger. */
+ const LEAD=r.tuning?.06:0, TAIL=r.tuning?.04:0;
+ let now=r.notes.filter(n=>t+LEAD>=n.start&&t<Math.max(n.start+.06,n.end-TAIL));
  /* a string sounds one note at a time: a newer note on it takes over from one still ringing */
  if(r.tuning){const top=new Map(); for(const n of now){if(n.string==null)continue; const m=top.get(n.string); if(!m||n.start>=m.start)top.set(n.string,n)}
   now=now.filter(n=>n.string==null||top.get(n.string)===n)}

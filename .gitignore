@@ -3,6 +3,6 @@ __pycache__/
 stems/
 logs/
 *.py[cod]
-saved/
+/saved/
 installer/Output/
 user/

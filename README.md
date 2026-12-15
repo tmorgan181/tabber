@@ -25,6 +25,9 @@ fills and ghost notes will be missed, and toms are not detected. Fix them in the
 `examples/sample-guitar.m4a` is a short guitar recording. Open the app, drop it on the page, pick **Guitar** and press
 **Transcribe**. `examples/sample-guitar.mid` is what comes out of the command line below.
 
+The first time the app runs, this sample is already in the **Saved** menu (named "Sample guitar"), so you can open it and
+play with the editor right away. Delete it from the menu if you don't want it; it won't come back.
+
 ## Install (Windows)
 
 **Easiest:** download `Tabber-Setup-<version>.exe` from the [Releases](../../releases) page and run it. It installs

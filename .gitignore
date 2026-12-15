@@ -3,3 +3,4 @@ __pycache__/
 stems/
 logs/
 *.py[cod]
+saved/

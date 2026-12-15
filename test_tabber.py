@@ -1,4 +1,5 @@
 import sys
+import tempfile
 import types
 import unittest
 from pathlib import Path
@@ -54,6 +55,34 @@ class GuitarTuningTests(unittest.TestCase):
         self.assertEqual(observed[1][1], 75)
         self.assertEqual(observed[2][0], 45)
         self.assertLess(observed[2][1], 73.5)
+
+
+class DrumTests(unittest.TestCase):
+    HITS = [(0.0, 0.1, 36, 0.9), (0.0, 0.1, 42, 0.8), (0.5, 0.6, 38, 0.9), (0.5, 0.6, 42, 0.8)]
+
+    def test_drum_tab_has_a_row_per_part_of_the_kit(self):
+        rows = tabber.drum_tab(self.HITS, 120, 4).split("\n")
+        self.assertEqual([r[:3] for r in rows], ["CC|", "HH|", "TM|", "SD|", "BD|"])
+        self.assertEqual(rows[1], "HH|x---x-----------|")
+        self.assertEqual(rows[3], "SD|----x-----------|".replace("x", "o"))
+        self.assertEqual(rows[4], "BD|o---------------|")
+
+    def test_drums_have_no_fretboard_and_keep_every_hit(self):
+        with patch.object(tabber, "transcribe", return_value=self.HITS):
+            result = tabber.run_tracks([("Drums", "drums", "unused.wav")])
+        track = result["Drums"]
+        self.assertEqual((track["kind"], track["note_count"]), ("drums", 4))
+        self.assertNotIn("tuning", track)
+        self.assertIn("BD|", track["output"])
+
+    def test_drums_are_written_to_midi_as_a_drum_track(self):
+        import pretty_midi
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "kit.mid"
+            tabber.write_midi({"Drums": ("drums", self.HITS)}, out)
+            inst = pretty_midi.PrettyMIDI(str(out)).instruments[0]
+        self.assertTrue(inst.is_drum)
+        self.assertEqual(sorted(n.pitch for n in inst.notes), [36, 38, 42, 42])
 
 
 if __name__ == "__main__":

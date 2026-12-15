@@ -4,3 +4,5 @@ stems/
 logs/
 *.py[cod]
 saved/
+installer/Output/
+user/

@@ -15,7 +15,15 @@ PROFILES = {
     "guitar": dict(lo=75,  hi=1400, min_ms=80,  onset=0.5, frame=0.3),
     "bass":   dict(lo=28,  hi=400,  min_ms=100, onset=0.5, frame=0.3),
     "vocals": dict(lo=80,  hi=1100, min_ms=150, onset=0.6, frame=0.3),
+    "drums":  {},          # not pitched: drums.py listens for the hits instead
 }
+NECKLESS = ("vocals", "drums")
+# drum tab rows, top to bottom: (label, {General MIDI pitch: mark})
+KIT = [("CC", {49: "X", 57: "X", 55: "X", 52: "X", 51: "r", 53: "r", 59: "r"}),
+       ("HH", {42: "x", 44: "x", 46: "o"}),
+       ("TM", {41: "o", 43: "o", 45: "o", 47: "o", 48: "o", 50: "o"}),
+       ("SD", {37: "x", 38: "o", 39: "x", 40: "o"}),
+       ("BD", {35: "o", 36: "o"})]
 
 # the web app swaps this in to drive its progress bar: (message, fraction 0-1 or None)
 progress = lambda message, fraction=None: None
@@ -122,6 +130,10 @@ def counted(inference, label):
     return read, chunks
 
 def transcribe(path, source, short_notes=False, guitar_tuning="standard", label="Converting to notes"):
+    if source == "drums":
+        import drums
+        progress(label, 0)
+        return drums.hits(path, lambda _, fraction=None: progress(label, fraction))
     from basic_pitch.inference import predict
     from basic_pitch import ICASSP_2022_MODEL_PATH
     c = PROFILES[source].copy()
@@ -147,6 +159,7 @@ def transcribe(path, source, short_notes=False, guitar_tuning="standard", label=
 def clean(notes, source, gap=0.06, quiet=0.35):
     """Join stuttered notes, drop faint strays, and keep a voice to one note at a time."""
     if not notes: return []
+    if source == "drums": return sorted(tuple(n) for n in notes)   # hits are short and separate already
     merged, last = [], {}
     for s, e, p, a in sorted(notes):
         i = last.get(p)
@@ -172,10 +185,16 @@ def clean(notes, source, gap=0.06, quiet=0.35):
         out = mono
     return [tuple(n) for n in out]
 
-def group(notes, window=0.05):
+def group(notes, tuning=None, window=0.05, roll=0.12):
+    """Notes struck together are one chord, and a chord never uses a string twice. With a tuning, a quickly rolled
+    chord counts too: starts within `roll` seconds, still ringing together, and playable as one shape."""
     groups = []
     for n in notes:
-        if groups and n[0] - groups[-1][0][0] <= window: groups[-1].append(n)
+        g = groups[-1] if groups else None
+        gap = n[0] - g[0][0] if g else None
+        if g and (gap <= window or tuning and gap <= roll and min(n[1], *(m[1] for m in g)) - n[0] >= 0.1
+                  and n[2] not in {m[2] for m in g} and shapes(sorted({m[2] for m in g} | {n[2]}), tuning)):
+            g.append(n)
         else: groups.append([n])
     return groups
 
@@ -221,6 +240,58 @@ def place(shape):
     if not held: return None
     return (distance(sum(f for _, f in held) / len(held)), sum(s for s, _ in held) / len(held) * STRING_GAP)
 
+# Chord shapes guitarists already know, low string to high, "x" = not played
+OPEN_SHAPES = ("022100 022000 020100 022030 020000 x02220 x02210 x02020 x02010 x02200 x02230 x02120 "       # E and A chords
+               "xx0232 xx0231 xx0212 xx0230 xx0233 xx0222 x32010 x32000 x32310 x32030 320003 320033 320001 "  # D, C and G
+               "xx3210 xx3211 x21202").split()                                                                # F and B7
+MOVABLE = ("022100 022000 020100 020000 0x110x x02220 x02210 x02020 x02010 x02120 xx0232 xx0231 xx0212 xx0222").split()
+POWER = ("022xxx x022xx xx023x xxx023 02xxxx x02xxx xx03xx xxx03x 0x2xxx x0x2xx xx0x3x xxx0x3").split()     # fifths, octaves
+def _shape(text): return {s: int(c) for s, c in enumerate(text) if c != "x"}
+OPEN_SHAPES, MOVABLE, POWER = [[_shape(t) for t in kind] for kind in (OPEN_SHAPES, MOVABLE, POWER)]
+
+def familiar(shape, tuning):
+    """How much easier a chord is for being one the hand already knows. Only for standard string intervals
+    (any pitch), since the patterns assume them."""
+    if [b - a for a, b in zip(tuning, tuning[1:])] != [5, 5, 5, 4, 5]: return 0.0
+    def fits(pattern, movable):
+        if any(s not in pattern for s, _ in shape): return False
+        up = {f - pattern[s] for s, f in shape}                  # how far the pattern has been slid up the neck
+        return len(up) == 1 and (min(up) >= 0 if movable else up == {0})
+    if len(shape) >= 3 and any(fits(p, False) for p in OPEN_SHAPES): return 0.8
+    if any(len(shape) == len(p) and fits(p, True) for p in POWER): return 0.6
+    if len(shape) >= 3 and any(fits(p, True) for p in MOVABLE): return 0.5
+    return 0.0
+
+def fingers_needed(shape):
+    """-> (fingers, whether the first finger lies flat across strings). One finger can hold every note on the
+    lowest fret, unless an open string has to ring in between them."""
+    held = [(s, f) for s, f in shape if f]
+    if not held: return 0, False
+    low = min(f for _, f in held)
+    flat = [s for s, f in held if f == low]
+    barre = len(flat) > 1 and not any(not f and min(flat) < s < max(flat) for s, f in shape)
+    return (1 if barre else len(flat)) + sum(f > low for _, f in held), barre
+
+def split_hand(f, g):
+    """An open string together with a note far up the neck: the same pitches sit closer together lower down."""
+    return min(f, g) == 0 and max(f, g) >= 6
+
+def awkwardness(shape, tuning):
+    """How hard one chord is to hold, in the same units as moving the hand (widths of the first fret). Looks at
+    all its notes together: how far apart the fingers are, how many it takes, skipped strings and barres."""
+    if len(shape) < 2: return 0.0
+    held = [(distance(f), s * STRING_GAP) for s, f in shape if f]
+    pairs = list(itertools.combinations(held, 2))
+    cost = 0.3 * sum(math.dist(a, b) for a, b in pairs) / len(pairs) if pairs else 0.0      # fingers close together
+    if held: cost += 0.6 * max(0, max(x for x, _ in held) - min(x for x, _ in held) - 2.5)   # a stretch
+    fingers, barre = fingers_needed(shape)
+    cost += 0.12 * fingers + (0.3 if barre else 0) + (20 if fingers > 4 else 0)
+    strings = sorted(s for s, _ in shape)
+    cost += 0.25 * (strings[-1] - strings[0] + 1 - len(strings))                             # strings to keep quiet
+    if any(split_hand(f, g) for (_, f), (_, g) in itertools.combinations(shape, 2)):
+        cost += 8                                   # only when there is no other way to play these notes
+    return cost - familiar(shape, tuning)
+
 def fingering(groups, tuning, box=None, home=None, locks=None, prior=None, around=None):
     """Pick the path with the least hand movement, leaning towards the usual scale positions.
     `home` is the fret of the last hand mark, `locks` = {pitch: (string, fret)} for notes already set by hand, and
@@ -244,6 +315,10 @@ def fingering(groups, tuning, box=None, home=None, locks=None, prior=None, aroun
         fr = [f for _, f in c if f]
         return sum(fr) / len(fr) if fr else None
     def string(c): return sum(s for s, _ in c) / len(c)
+    grips = {}
+    def grip(c):
+        if c not in grips: grips[c] = awkwardness(c, tuning)
+        return grips[c]
     def own(c, k):
         if home is None:
             cost = sum(distance(f) for _, f in c) / len(c) * 0.12          # lower is a little easier
@@ -251,12 +326,13 @@ def fingering(groups, tuning, box=None, home=None, locks=None, prior=None, aroun
                 cost += sum(min(max(0, distance(f) - distance(3)) if f else 0,
                                 max(0, distance(box) - distance(f), distance(f) - distance(box + 3)))
                             for _, f in c) / len(c) * 0.3
+            cost += grip(c)
             # stay close to where the few notes either side are played, not only the very next and last
             if around and where[k] in around and place(c):
                 cost += math.dist(place(c), around[where[k]]) * 0.35
             return cost
         # a hand at fret `home` comfortably covers one fret below to three above; open strings are outside unless home is low
-        cost = sum(max(0, home - 1 - f, f - home - 3) * 5 + abs(f - home) * 0.05 for _, f in c) / len(c)
+        cost = sum(max(0, home - 1 - f, f - home - 3) * 5 + abs(f - home) * 0.05 for _, f in c) / len(c) + grip(c)
         # a note set by hand is always played where it was set
         return cost + 1000 * sum(locks.get(tuning[s] + f, (s, f)) != (s, f) for s, f in c)
     def move(hand, previous, c):
@@ -311,6 +387,71 @@ def fingering(groups, tuning, box=None, home=None, locks=None, prior=None, aroun
         others[where[k]] = other
     return dict(zip(where, chosen)), others, skipped
 
+def home_spot(pitch, tuning, max_fret=22):
+    """Where a note belongs: the lowest fret that gives it."""
+    return min(((s, pitch - o) for s, o in enumerate(tuning) if 0 <= pitch - o <= max_fret), key=lambda c: c[1], default=None)
+
+def lowest_first(groups, tuning):
+    """Every note on its own lowest fret, the same every time. In a chord where two notes want one string (or the
+    stretch is too wide) as few as possible move, and the lower notes get their place first."""
+    placed, chosen = {}, {}
+    for i, g in enumerate(groups):
+        keep = list(dict.fromkeys(n[2] for n in sorted(g, key=lambda n: -n[3])))[:len(tuning)]
+        key = tuple(sorted(keep))
+        if key not in chosen:
+            found = shapes(keep, tuning)
+            while not found and keep:                 # unplayable: drop the faintest note
+                keep.pop(); found = shapes(keep, tuning)
+            def rank(c):
+                at = sorted((tuning[s] + f, (s, f)) for s, f in c)
+                moved = [spot != home_spot(p, tuning) for p, spot in at]
+                return (any(split_hand(f, h) for (_, f), (_, h) in itertools.combinations(c, 2)),
+                        sum(moved), moved, sum(f for _, f in c), awkwardness(c, tuning))
+            chosen[key] = min(found, key=rank) if keep else None
+        if chosen[key]: placed[i] = chosen[key]
+    return placed
+
+def let_ring(groups, tuning, placed, until=float("inf"), hold=0.1):
+    """A note still sounding keeps its string. Where a later note was put on that string, or the two would be an open
+    string against a high fret, move whichever of them can go elsewhere with the hand still reaching everything that's ringing. Changes nothing from `until` on."""
+    ends = {}                                   # (group, pitch) -> when that note stops
+    for i, g in enumerate(groups):
+        for s, e, p, _ in g: ends[(i, p)] = max(e, ends.get((i, p), 0))
+    spots = {(i, tuning[s] + f): (s, f) for i, combo in placed.items() for s, f in combo}
+    order = sorted(spots, key=lambda k: (groups[k[0]][0][0], k[1]))
+    def together(a, b):                         # sounding at once long enough to need two strings
+        first, then = sorted((a, b), key=lambda k: groups[k[0]][0][0])
+        return first[0] == then[0] or min(ends[first], ends[then]) - groups[then[0]][0][0] >= hold
+    near = {}
+    for n, a in enumerate(order):
+        for b in order[n + 1:]:
+            if groups[b[0]][0][0] - groups[a[0]][0][0] > 12: break
+            if together(a, b):
+                near.setdefault(a, []).append(b); near.setdefault(b, []).append(a)
+    def elsewhere(k):
+        """The lowest other fret for note k that clashes with nothing ringing alongside it."""
+        if groups[k[0]][0][0] >= until: return None
+        s0 = spots[k][0]
+        found = []
+        for s, open_ in enumerate(tuning):
+            f = k[1] - open_
+            if s == s0 or not 0 <= f <= 22: continue
+            others = [spots[o] for o in near.get(k, ())]
+            if any(t == s or split_hand(f, g) for t, g in others) or f and any(g and abs(f - g) > 4 for _, g in others):
+                continue
+            found.append((f, abs(s - s0), (s, f)))
+        return min(found) if found else None
+    for k in order:
+        for o in near.get(k, ()):
+            if (groups[o[0]][0][0], o[1]) >= (groups[k[0]][0][0], k[1]) or o[1] == k[1]: continue
+            if spots[o][0] != spots[k][0] and not split_hand(spots[o][1], spots[k][1]): continue
+            for which in sorted((k, o), key=lambda n: (-n[1], -n[0])):      # the lower note keeps its place
+                found = elsewhere(which)
+                if found:
+                    spots[which] = found[2]
+                    break
+    return {i: tuple(spots[(i, tuning[s] + f)] for s, f in combo) for i, combo in placed.items()}
+
 def arrange(groups, tuning, pins=(), box=None):
     """Fingering with hand marks, pins = [(time, pitch, string)]. A mark changes nothing before it. From its time on
     that note is always played where it was set. Every other note gets one spot near that hand position and keeps it
@@ -323,7 +464,8 @@ def arrange(groups, tuning, pins=(), box=None):
         near = [place(rough[j]) for j in order[max(0, n - 3):n] + order[n + 1:n + 4]]
         near = [x for x in near if x]
         if near: around[i] = middle(near)
-    placed, others, skipped = fingering(groups, tuning, box, around=around)
+    _, others, skipped = fingering(groups, tuning, box, around=around)
+    placed = lowest_first(groups, tuning)
     locks = {}
     for t, pitch, string in sorted(pins):
         if not (0 <= string < len(tuning) and 0 <= pitch - tuning[string] <= 22): continue   # note was moved off that string
@@ -389,6 +531,8 @@ def arrange(groups, tuning, pins=(), box=None):
         placed.update({begin + i: c for i, c in later.items()})
         for i, g in enumerate(groups[begin:], begin):
             others[i] = {n[2]: second[n[2]] for n in g if n[2] in second}
+    marked = min((t for t, _, _ in pins), default=None)   # after a hand mark, a note keeps the one spot it was given
+    placed = let_ring(groups, tuning, placed, float("inf") if marked is None else marked - 0.05)
     return placed, others, skipped
 
 def ascii_tab(placed, tuning, width=136, step=0.125):
@@ -484,11 +628,34 @@ def average_tempo(tempos, end):
     total = sum(length for length, _ in spans)
     return round(sum(length * bpm for length, bpm in spans) / total if total else tempos[0][2])
 
+def drum_tab(notes, bpm, grid, beats=4, width=76, t0=None):
+    """One row per part of the kit. With a tempo: one column per grid slot, with bar lines."""
+    def cells(hit):
+        return [next((marks[p] for p in hit if p in marks), "-") for _, marks in KIT]
+    slots = {}
+    if bpm:
+        step = 60 / bpm / grid
+        t0 = notes[0][0] if t0 is None else t0
+        for s, _, p, _ in notes: slots.setdefault(max(0, round((s - t0) / step)), set()).add(p)
+        per_bar = grid * beats
+        bars = [["".join(column) for column in zip(*(cells(slots.get(i, ())) for i in range(b, b + per_bar)))]
+                for b in range(0, max(slots) + 1, per_bar)]
+        n = max(1, min(2 * max(1, width // (per_bar + 1)), 140 // (per_bar + 1)))
+        return "\n\n".join("\n".join(f"{label}|" + "".join(bar[r] + "|" for bar in bars[i:i + n])
+                                      for r, (label, _) in enumerate(KIT)) for i in range(0, len(bars), n))
+    hits = []                                        # free time: one column per moment something is struck
+    for s, _, p, _ in notes:
+        if hits and s - hits[-1][0] <= 0.04: hits[-1][1].add(p)
+        else: hits.append((s, {p}))
+    columns = [cells(h) for _, h in hits]
+    return "\n\n".join("\n".join(f"{label}|" + "".join(c[r] + "-" for c in columns[i:i + width // 2])
+                                  for r, (label, _) in enumerate(KIT)) for i in range(0, len(columns), width // 2))
+
 def render(notes, source, tuning_name=None, tempos=(), grid=4, beats=4, first=None,
            guitar_tuning="standard", pins=()):
     first = first or {}
     if not notes: return "No notes detected."
-    tuning = (None if source == "vocals" else
+    tuning = (None if source in NECKLESS else
               parse_guitar_tuning(guitar_tuning) if source == "guitar" else TUNINGS[tuning_name or source])
     parts, skipped = [], 0
     box = scale_box(notes, tuning) if tuning else None          # from the whole part, so every section agrees
@@ -496,7 +663,7 @@ def render(notes, source, tuning_name=None, tempos=(), grid=4, beats=4, first=No
     for tempo, run_ in sections(notes, tempos):
         bpm = tempo[2] if tempo else None
         if bpm: run_ = snap(run_, bpm, grid, first.get(tempo))
-        runs.append((tempo, bpm, run_, group(run_)))
+        runs.append((tempo, bpm, run_, group(run_, tuning)))
     if tuning is not None:
         every = [g for r in runs for g in r[3]]
         spots, _, skipped = arrange(every, tuning, pins, box)
@@ -504,7 +671,9 @@ def render(notes, source, tuning_name=None, tempos=(), grid=4, beats=4, first=No
     changes = len({bpm for _, bpm, _, _ in runs}) > 1
     wide = max((len(str(f)) for c in spots.values() for _, f in c), default=1) + 1 if tuning is not None else None
     for tempo, bpm, run_, groups in runs:
-        if tuning is None:
+        if source == "drums":
+            body = drum_tab(run_, bpm, grid, beats, t0=first.get(tempo))
+        elif tuning is None:
             unit = (60 / bpm, " beats") if bpm and not changes else (1, "s")
             body = "\n".join(f"{s:7.2f}s  {name(p):4} held {(e - s) / unit[0]:.2f}{unit[1]}" for s, e, p, _ in run_)
         else:
@@ -515,7 +684,8 @@ def render(notes, source, tuning_name=None, tempos=(), grid=4, beats=4, first=No
         parts.append(body)
     note = f"\n\n({skipped} notes did not fit the neck and were left out)" if skipped else ""
     if not parts: return "No notes detected." + note
-    if tuning is None: body = "\n".join(parts)
+    if source == "drums": body = join(parts) if tempos else parts[0]
+    elif tuning is None: body = "\n".join(parts)
     else: body = join(parts) if tempos else parts[0]
     if tempos:                    # one tempo line for the whole song, which importing a .txt tab reads back
         t0 = first.get(runs[0][0], runs[0][2][0][0])
@@ -529,9 +699,9 @@ def write_midi(tracks, out, tempos=(), grid=4, snapping=True):
     first = anchors([n for _, n in tracks.values()], tempos)
     start = min((n[0] for _, t in tracks.values() for n in t), default=0) if tempos else 0
     midi = pretty_midi.PrettyMIDI(initial_tempo=bpm)
-    programs = {"guitar": 27, "bass": 33, "vocals": 53}
+    programs = {"guitar": 27, "bass": 33, "vocals": 53, "drums": 0}
     for label, (kind, notes) in tracks.items():
-        inst = pretty_midi.Instrument(program=programs[kind], name=label)
+        inst = pretty_midi.Instrument(program=programs[kind], name=label, is_drum=kind == "drums")
         for tempo, run_ in sections(notes, tempos):
             if tempo and snapping: run_ = snap(run_, tempo[2], grid, first[tempo])
             for s, e, p, a in run_:
@@ -543,14 +713,14 @@ def write_midi(tracks, out, tempos=(), grid=4, snapping=True):
 CACHE = Path(__file__).with_name("stems")   # separated parts, kept for next time
 KEEP = 5                                    # songs; delete the folder any time
 
-def split(path, outdir, step=""):
+def split(path, outdir, step="", need=("guitar", "bass", "vocals")):
     """Full band -> stems with Demucs. The same recording is only separated once."""
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for block in iter(lambda: f.read(1 << 20), b""): h.update(block)
     saved = CACHE / h.hexdigest()[:24]
-    stems = {s: saved / f"{s}.wav" for s in ("guitar", "bass", "vocals")}
-    if all(p.exists() for p in stems.values()):
+    stems = {s: saved / f"{s}.wav" for s in ("guitar", "bass", "vocals", "drums")}
+    if all(stems[s].exists() for s in need):          # splits saved before drums were kept still serve the rest
         print("Reusing the saved split for this recording.", flush=True)
         progress(step + "Using the saved split", 1)
         os.utime(saved)
@@ -574,7 +744,7 @@ NEARLY = 0.5
 
 def positions(notes, out, tuning, pins=()):
     """Add string/fret to each note, for the fretboard view, and "alt": the next most likely spot."""
-    groups = group(notes)
+    groups = group(notes, tuning)
     path, others, _ = arrange(groups, tuning, pins, scale_box(notes, tuning))
     placed = {groups[i][0][0]: c for i, c in path.items()}
     second = {(groups[i][0][0], p): spot for i, other in others.items() for p, spot in other.items()}
@@ -605,7 +775,8 @@ def positions(notes, out, tuning, pins=()):
                      if 0 <= n[2] - open_ <= 22 and (st, n[2] - open_) != mine]
             if not spots: continue
             if not marks or n[0] < min(marks)[0] - 0.05:      # before any mark: always offer the runner-up
-                note["alt"] = list(second.get((g[0][0], n[2])) or min(spots, key=lambda c: c[1]))
+                runner = second.get((g[0][0], n[2]))
+                note["alt"] = list(runner if runner and tuple(runner) != mine else min(spots, key=lambda c: c[1]))
                 continue
             def farther(spot):            # by how much, on the worse side: one good side must not excuse a bad one
                 return max(math.dist(point(spot), x) - math.dist(point(mine), x) for x in beside)
@@ -653,13 +824,13 @@ def finish(tracks, bass5, tempos, grid, beats, midi, guitar_tuning="standard",
     for label, (kind, notes) in tracks.items():
         tun = "bass5" if kind == "bass" and bass5 else None
         own = (tunings or {}).get(label) or guitar_tuning
-        tuning = (None if kind == "vocals" else
+        tuning = (None if kind in NECKLESS else
                   parse_guitar_tuning(own) if kind == "guitar" else TUNINGS[tun or kind])
         marks = (pins or {}).get(label, ())
         result[label] = {"kind": kind, "note_count": len(notes),
                          "output": render(notes, kind, tun, tempos, grid, beats, first, own, marks),
                          "notes": [{"start": round(s, 3), "end": round(e, 3), "pitch": name(q), "vel": round(a, 3)} for s, e, q, a in notes]}
-        if kind != "vocals":
+        if kind not in NECKLESS:
             result[label].update(positions(notes, result[label]["notes"], tuning, marks))
     return result
 
@@ -679,7 +850,7 @@ def run(path, source, bass5=False, tempo=(), grid=4, beats=4, midi=None, mix=Fal
         steps = len(wanted) + separate + lyrics
         def step(n): return f"Step {n} of {steps}: " if steps > 1 else ""
         if separate:
-            stems = split(path, tmp, step(1))
+            stems = split(path, tmp, step(1), wanted)
             files = {s: stems[s] for s in wanted}
         else:
             files = {wanted[0]: path}
@@ -696,8 +867,9 @@ def run(path, source, bass5=False, tempo=(), grid=4, beats=4, midi=None, mix=Fal
                 lead, harmony = lead_harmony(clean(raw, "voices", gap=merge_gap))   # keep simultaneous voices
                 tracks["Lead vocal"], tracks["Harmony"] = (kind, lead), (kind, harmony)
             else:
-                tracks[{"guitar": "Guitar", "bass": "Bass", "vocals": "Singing"}[kind]] = (
+                tracks[{"guitar": "Guitar", "bass": "Bass", "vocals": "Singing", "drums": "Drums"}[kind]] = (
                     kind, clean(raw, kind, gap=merge_gap))
+        if len(tracks) > 1 and not tracks.get("Drums", (0, True))[1]: del tracks["Drums"]   # nobody drumming
         if lyrics: write_lyrics(files["vocals"], step(steps))
         guitar_tuning = settle_tuning(tracks, guitar_tuning)
         return finish(tracks, bass5, tempos, grid, beats, midi, guitar_tuning)

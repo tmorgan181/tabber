@@ -1,35 +1,62 @@
 # Tabber
 
-Turns a recording into tabs and MIDI, on your own computer. Works for guitar, bass, singing and full band.
+Turns a recording into tabs and MIDI, on your own computer. Works for guitar, bass, drums, singing and full band.
 
 It runs in your browser, but nothing is uploaded: the server only listens on your machine.
 
 ## What it does
 
 - Transcribes a recording into notes, tab and MIDI
-- Splits a full band recording into guitar, bass and vocals
-- Guesses the guitar tuning and tempo, and writes out lyrics
-- Lets you fix notes in an editor: drag, add, delete, cut, loop, undo
-- Shows a fretboard. Set the fret for one note and the notes after it follow
-- Plays the notes, the recording, or both
+- Splits a full band recording into guitar, bass, vocals and drums
+- Guesses the guitar tuning and tempo, and writes out lyrics (the lyrics can be redone without touching the notes)
+- Lets you fix notes in an editor: drag, add, delete, split, join, cut, loop, undo
+- Shows a fretboard. Set the fret for one note and the notes after it follow. Chords get the easiest shape to play
+- Writes a drum tab (kick, snare, hi-hat, toms, cymbals) and plays the hits back
+- Plays the notes, the recording, or both, with a volume slider for each
 - Opens MIDI and tab files, and downloads them
-- Keeps your songs under **Saved**, with numbered versions
+- Keeps your songs under **Saved**, with numbered versions. Edits are saved as you go
 
 How accurate it is depends on the recording. A clear single instrument works best. Expect to tidy up some notes.
+Drums are the roughest part: Tabber finds kick, snare, hi-hat and cymbal hits with a simple detector, so busy playing,
+fills and ghost notes will be missed, and toms are not detected. Fix them in the editor.
+
+## Try it
+
+`examples/sample-guitar.m4a` is a short guitar recording. Open the app, drop it on the page, pick **Guitar** and press
+**Transcribe**. `examples/sample-guitar.mid` is what comes out of the command line below.
 
 ## Install (Windows)
+
+**Easiest:** download `Tabber-Setup-<version>.exe` from the [Releases](../../releases) page and run it. It installs
+for your account only (no administrator prompt), sets up Python and the libraries itself, and adds a Start menu
+shortcut. Windows may warn that the installer is from an unknown publisher, because it isn't code-signed. Choose
+**More info**, then **Run anyway**.
+
+The install downloads several GB and takes 10 to 20 minutes. The first full band split and the first lyrics run also
+download their models (about 500 MB for lyrics). You need an internet connection for those.
+
+**From the source:**
 
 1. Install [uv](https://docs.astral.sh/uv/).
 2. Download this folder.
 3. Double-click `start.bat`. It opens in your browser.
 
-The first start takes a while because it downloads several large libraries. The first full band split and the first
-lyrics run also download their models (about 500 MB for lyrics). You need an internet connection for those.
-
 - `start-console.bat` does the same and keeps a window open showing the log.
-- `stop.bat` stops the app.
+- `stop.bat` stops the app. The page has **Restart server** and **Quit app** buttons too.
 
 The scripts are Windows only. It has not been tested on Mac or Linux.
+
+## Building the installer
+
+Install [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`), then run
+`installer\build.bat 0.1.0`. The result is `installer\Output\Tabber-Setup-0.1.0.exe`.
+
+Pushing a tag such as `v0.1.0` builds it on GitHub and attaches it to a release:
+
+```
+git tag -a v0.1.0 -m "First release"
+git push origin v0.1.0
+```
 
 ## Command line
 
@@ -37,7 +64,7 @@ The scripts are Windows only. It has not been tested on Mac or Linux.
 .venv\Scripts\python tabber.py song.wav --source guitar --midi song.mid
 ```
 
-`--source` can be `guitar`, `bass`, `vocals`, `band`, or a list such as `guitar,vocals`.
+`--source` can be `guitar`, `bass`, `vocals`, `drums`, `band`, or a list such as `guitar,vocals`.
 Run it with `--help` for the other options.
 
 ## Where your files go
@@ -49,6 +76,9 @@ These stay on your computer and are left out of git:
 | `saved/` | Your songs, edits and copies of the recordings |
 | `stems/` | The last few instrument splits                |
 | `logs/`  | The app's log                                 |
+
+The installer keeps these in its own folder (by default `%LOCALAPPDATA%\Programs\Tabber`). Uninstalling asks whether to
+keep `saved/`.
 
 ## Tests
 

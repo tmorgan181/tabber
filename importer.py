@@ -14,15 +14,16 @@ def unique(tracks, label):
     return label
 
 def midi_tracks(path, tracks):
-    """One part per MIDI track; drums are skipped."""
+    """One part per MIDI track."""
     import pretty_midi
     for inst in pretty_midi.PrettyMIDI(str(path)).instruments:
-        if inst.is_drum or not inst.notes: continue
+        if not inst.notes: continue
         name = inst.name.strip()
-        if re.search("bass", name, re.I) or 32 <= inst.program <= 39: kind = "bass"
+        if inst.is_drum: kind = "drums"
+        elif re.search("bass", name, re.I) or 32 <= inst.program <= 39: kind = "bass"
         elif VOICE.search(name) or 52 <= inst.program <= 54: kind = "vocals"
         else: kind = "guitar"
-        label = unique(tracks, name or {"guitar": "Guitar", "bass": "Bass", "vocals": "Singing"}[kind])
+        label = unique(tracks, name or {"guitar": "Guitar", "bass": "Bass", "vocals": "Singing", "drums": "Drums"}[kind])
         tracks[label] = (kind, sorted((n.start, n.end, n.pitch, n.velocity / 127) for n in inst.notes))
 
 def tuning_for(labels):

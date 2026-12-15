@@ -29,16 +29,29 @@ def follow(path):
             if new: print(new.decode("utf-8", "replace").replace("\r", ""), end="", flush=True)
         time.sleep(0.5)
 
+def listening():
+    with socket.socket() as s: return s.connect_ex(("127.0.0.1", PORT)) == 0
+
+def show(seen):
+    """Once the server is up, give an already open tab a moment to reconnect. Open one only if none does."""
+    for _ in range(300):
+        if listening(): break
+        time.sleep(0.1)
+    if not seen.wait(5): webbrowser.open(URL)
+
 def main():
     console = "--console" in sys.argv
     if console: sys.stdout.reconfigure(errors="replace"); sys.stderr.reconfigure(errors="replace")
-    with socket.socket() as s:
-        if s.connect_ex(("127.0.0.1", PORT)) == 0:       # already running: just show it
-            webbrowser.open(URL)
-            if console:
-                try: follow(HERE / "logs" / "tabber.log")
-                except KeyboardInterrupt: pass
-            return
+    if "--restart" in sys.argv:                           # the old copy is on its way out
+        for _ in range(100):
+            if not listening(): break
+            time.sleep(0.2)
+    if listening():                                       # already running: just show it
+        webbrowser.open(URL)
+        if console:
+            try: follow(HERE / "logs" / "tabber.log")
+            except KeyboardInterrupt: pass
+        return
     (HERE / "logs").mkdir(exist_ok=True)
     handler = RotatingFileHandler(HERE / "logs" / "tabber.log", maxBytes=1_000_000, backupCount=3, encoding="utf-8")
     handlers = [handler] + ([logging.StreamHandler(sys.__stderr__)] if console else [])
@@ -51,10 +64,10 @@ def main():
 
     try:
         import uvicorn
-        from app import app
+        from app import app, seen
         logging.getLogger("tabber").info("starting on %s", URL)
-        threading.Timer(2, webbrowser.open, [URL]).start()
-        uvicorn.run(app, host="127.0.0.1", port=PORT, log_config=None)
+        threading.Thread(target=show, args=[seen], daemon=True).start()
+        uvicorn.run(app, host="127.0.0.1", port=PORT, log_config=None, timeout_graceful_shutdown=1)
     except BaseException:
         logging.getLogger("tabber").exception("the app stopped with an error")
         raise

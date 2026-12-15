@@ -15,7 +15,7 @@
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;color:var(--ink);font:15px/1.45 Jakarta,"Segoe UI",system-ui,sans-serif;
  background:radial-gradient(700px 460px at 0% 0%,var(--w1),transparent 70%),radial-gradient(760px 500px at 100% 0%,var(--w2),transparent 70%),radial-gradient(800px 520px at 55% 110%,var(--w3),transparent 70%),var(--bg);background-attachment:fixed}
-main{max-width:1240px;margin:0 auto;padding:28px 24px 56px;display:flex;flex-direction:column;gap:16px}
+main{max-width:max(1240px,calc(50% + 620px));margin:0 auto;padding:28px 12px 56px;display:flex;flex-direction:column;gap:16px}
 header{display:flex;align-items:center;gap:16px}
 h1{font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:0}
 #strings{display:flex;flex-direction:column-reverse;gap:3px;width:48px}#strings i{height:3px;border-radius:3px}
@@ -52,12 +52,14 @@ canvas{display:block;width:100%;border-radius:14px;background:var(--roll);touch-
 pre{margin:0;overflow-x:auto;font:13.5px/1.45 "Cascadia Mono",Consolas,ui-monospace,monospace;color:var(--soft)}
 pre b{font-weight:700}.ca{color:var(--s0)}.cb{color:var(--s1)}.cc{color:var(--s2)}.cd{color:var(--s3)}.ce{color:var(--s4)}.cf{color:var(--s5)}
 [hidden]{display:none!important}
-#quit{position:fixed;right:14px;bottom:10px;z-index:1;border:0;background:none;min-height:32px;padding:0 6px;font-size:13px;color:var(--err);opacity:.8}
-#quit:hover{opacity:1;text-decoration:underline}
+#server{position:fixed;right:14px;bottom:10px;z-index:1;display:flex;gap:6px}
+#reboot,#quit{border:0;background:none;min-height:32px;padding:0 6px;font-size:13px;color:var(--err);opacity:.8}
+#reboot{color:var(--soft)}
+#reboot:hover,#quit:hover{opacity:1;text-decoration:underline}
 .hear{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;color:var(--soft);font-size:13px}
 .hear button{min-height:36px;color:var(--soft)}
 .hear button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:var(--dot);font-weight:700}
-.hear label{flex-direction:row;align-items:center;gap:8px;margin-left:auto}.hear input{min-height:0;padding:0;width:120px;accent-color:var(--accent)}
+.hear .chan{display:inline-flex;align-items:center;gap:8px;margin-right:12px}.hear input{min-height:0;padding:0;width:96px;accent-color:var(--c,var(--accent));cursor:pointer}.hear input:disabled{opacity:.4;cursor:default}
 #lycard{max-height:320px;overflow-y:auto}#lycard button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:8px;min-height:32px;color:var(--soft)}
 #lycard button.now{background:var(--chip);color:var(--ink);font-weight:700}#lycard time{display:inline-block;min-width:4em;font-variant-numeric:tabular-nums}
 #found h2{margin:0 0 10px;font-size:15px}#found p{margin:10px 0 0;color:var(--soft);font-size:13.5px}#found h2+p{margin-top:0}#found p.bad{color:var(--err)}
@@ -67,7 +69,10 @@ pre b{font-weight:700}.ca{color:var(--s0)}.cb{color:var(--s1)}.cc{color:var(--s2
 .spans{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;margin:10px 0;max-height:220px;overflow:auto}
 .spans button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:32px;border-radius:10px;padding:0 10px;font-size:13px;font-variant-numeric:tabular-nums}.spans span{color:var(--soft)}
 #found .use{min-height:34px;font-size:13px}
-.edit{display:flex;gap:10px;align-items:center;margin-bottom:8px;font-size:13px;color:var(--soft)}.edit label{flex-direction:row;align-items:center;gap:6px}.edit input{min-height:0}.edit button{min-height:32px}.edit{flex-wrap:wrap}.edit select,.edit input#trim-note{min-height:32px;padding:0 8px}
+.edit{display:flex;gap:10px;align-items:center;margin-bottom:8px;font-size:13px;color:var(--soft)}.edit label{flex-direction:row;align-items:center;gap:6px}.edit input{min-height:0}.edit button{min-height:32px}.edit{flex-wrap:wrap}.edit .switch{cursor:pointer;gap:8px}
+.edit #snap{appearance:none;-webkit-appearance:none;box-sizing:border-box;flex:none;width:36px;height:20px;max-height:20px;margin:0;padding:0;border:0;border-radius:10px;cursor:pointer;background:radial-gradient(circle at 10px 10px,#fff 7px,transparent 8px),#9b9ba8;transition:background-color .15s}
+.edit #snap:checked{background:radial-gradient(circle at 26px 10px,#fff 7px,transparent 8px),var(--accent)}
+.edit select:disabled{opacity:.45}.edit select,.edit input#trim-note{min-height:32px;padding:0 8px}
 #menu{position:fixed;z-index:30;display:flex;flex-direction:column;min-width:210px;padding:6px;background:var(--field);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);max-height:90vh;overflow:auto}
 #menu button{display:flex;justify-content:space-between;gap:18px;border:0;background:none;border-radius:8px;min-height:30px;padding:0 10px;font-size:13.5px}#menu button:hover:not(:disabled){background:var(--chip)}#menu span{color:var(--soft)}
 /* the control panel is packed from the left in fixed rows; if the window is too narrow, only that card scrolls */
@@ -109,7 +114,7 @@ pre b{font-weight:700}.ca{color:var(--s0)}.cb{color:var(--s1)}.cc{color:var(--s2
 #tab{min-width:0}#tab pre{font-variant-ligatures:none}#tab pre+pre{margin-top:20px}
 #tab h3{margin:22px 0 8px;font-size:13px;color:var(--soft)}#tab h3:first-child{margin-top:0}#tab pre+h3{padding-top:16px;border-top:1px solid var(--line)}
 #savedwrap{position:relative}
-#savedlist{position:absolute;right:0;top:calc(100% + 8px);z-index:20;width:min(380px,90vw);max-height:min(60vh,460px);overflow:auto;padding:8px;border-radius:18px;background:var(--field);border:1px solid var(--line);box-shadow:var(--shadow)}
+#savedlist{position:absolute;right:0;top:calc(100% + 8px);z-index:20;width:min(440px,90vw);max-height:min(70vh,560px);overflow:auto;padding:8px;border-radius:18px;background:var(--field);border:1px solid var(--line);box-shadow:var(--shadow)}
 #ask{width:fit-content;min-width:min(440px,calc(100vw - 32px));max-width:min(640px,calc(100vw - 32px));padding:22px 24px;border:1px solid var(--line);border-radius:22px;background:var(--field);color:var(--ink);box-shadow:var(--shadow)}
 #ask::backdrop{background:#14122c80;backdrop-filter:blur(3px)}
 #ask h2{margin:0;font-size:19px;line-height:1.3;overflow-wrap:anywhere}#ask p{margin:8px 0 0;color:var(--soft);white-space:pre-line;overflow-wrap:anywhere}#ask input{width:100%;margin-top:14px}
@@ -118,6 +123,8 @@ pre b{font-weight:700}.ca{color:var(--s0)}.cb{color:var(--s1)}.cc{color:var(--s2
 #savedlist button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;border:0;border-radius:12px;padding:8px 12px;text-align:left;background:transparent}
 #savedlist button:hover,#savedlist button:focus-visible{background:var(--chip)}
 #savedlist strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}#savedlist span{font-size:12px;color:var(--soft)}
+#savedlist button{flex:none}#savedlist button+button{border-top:1px solid var(--line);border-radius:0}
+#savedlist span.file{max-width:100%;overflow-wrap:anywhere;font-weight:400}#savedlist span.file b{display:inline-block;min-width:3.6em;color:var(--ink);font-weight:700}
 </style>
 <main>
 <header><h1>Tabber</h1><div id="strings" aria-hidden="true"></div><span class="spacer"></span>
@@ -128,10 +135,10 @@ pre b{font-weight:700}.ca{color:var(--s0)}.cb{color:var(--s1)}.cc{color:var(--s2
 </header>
 <form id="form" class="card">
  <div id="tracks" hidden></div>
- <input type="hidden" id="source" value="guitar,bass,vocals">
+ <input type="hidden" id="source" value="guitar,bass,vocals,drums">
  <div class="row">
  <div class="seg" id="sources" role="group" aria-label="Parts to transcribe, pick any">
-  <button type="button" data-v="guitar" aria-pressed="true">Guitar</button><button type="button" data-v="bass" aria-pressed="true">Bass</button><button type="button" data-v="vocals" aria-pressed="true">Singing</button><button type="button" data-v="band" aria-pressed="true">Full band</button></div>
+  <button type="button" data-v="guitar" aria-pressed="true">Guitar</button><button type="button" data-v="bass" aria-pressed="true">Bass</button><button type="button" data-v="vocals" aria-pressed="true">Singing</button><button type="button" data-v="drums" aria-pressed="true">Drums</button><button type="button" data-v="band" aria-pressed="true">Full band</button></div>
  <button id="go" disabled>Transcribe</button>
  </div>
  <div class="row">
@@ -168,14 +175,13 @@ pre b{font-weight:700}.ca{color:var(--s0)}.cb{color:var(--s1)}.cc{color:var(--s2
   <button type="button" id="play" class="primary">Play</button><button type="button" id="restart" title="Play from the beginning, or from the start of the loop">Restart</button><span id="time"></span>
   <button type="button" id="unloop" hidden>Clear loop</button><span class="spacer"></span>
   <label>Speed <select id="speed"><option value="1">100%</option><option value=".85">85%</option><option value=".7">70%</option><option value=".5">50%</option></select></label>
-  <button type="button" id="midi">Download MIDI</button><button type="button" id="txt">Download tab</button></div>
+  <button type="button" id="midi">Download MIDI</button><button type="button" id="txt">Download tab</button><button type="button" id="lyr" disabled title="Write out the words from the recording. The notes stay as they are.">Transcribe lyrics</button></div>
   <div class="hear" role="group" aria-label="What you hear">Hear
-   <button type="button" id="rec" aria-pressed="true" style="--c:var(--accent)">Recording</button><span id="voices" style="display:contents"></span>
-   <label>Notes volume<input type="range" id="vol" min="0" max="1" step=".05" value=".6"></label></div>
-  <div class="edit"><label><input type="checkbox" id="snap" checked> Snap to grid</label><button type="button" id="undo" disabled>Undo</button><button type="button" id="redo" disabled>Redo</button><button type="button" id="cuttime" title="Removes the marked time from every part and the recording (Shift+Del)">Cut out marked time</button><span class="spacer"></span>
+   <span class="chan" style="--c:var(--accent)"><button type="button" id="rec" aria-pressed="true">Recording</button><input type="range" id="recvol" min="0" max="1" step=".05" value="1" aria-label="Recording volume" title="Recording volume"></span><span id="voices" style="display:contents"></span></div>
+  <div class="edit"><label class="switch"><input type="checkbox" role="switch" id="snap" checked> Snap to grid</label><label>Grid size <select id="snap-size"><option value="0">Same as tab</option><option value="1">1/4</option><option value="2">1/8</option><option value="3">1/8 triplet</option><option value="4">1/16</option><option value="6">1/16 triplet</option><option value="8">1/32</option><option value="16">1/64</option></select></label><button type="button" id="undo" disabled>Undo</button><button type="button" id="redo" disabled>Redo</button><button type="button" id="cuttime" title="Removes the marked time from every part and the recording (Shift+Del)">Cut out marked time</button><span class="spacer"></span>
    <label>Cut all notes <select id="trim-dir"><option value="above">above</option><option value="below">below</option></select></label><input id="trim-note" size="5" placeholder="e.g. E2" aria-label="Threshold note"><button type="button" id="trim">Cut</button></div>
   <canvas id="roll" height="340" aria-label="Note editor"></canvas>
-  <p class="hint">Drag a note to move it, or its end to resize. Drag empty space to select. Ctrl-click picks several, Shift-click a range of notes. Double-click adds or deletes. Right-click for more. Right-drag or Shift-drag empty space to loop, Esc clears. Shift-click empty space loops from the playhead to there. Middle-drag or Shift+wheel scrolls, Ctrl+wheel zooms, Alt ignores snap. Right-click a note and choose Set fret position to say where you play it; the other notes follow. To cut a stretch out of the song, mark it like a loop, then press Cut out marked time.</p></div>
+  <p class="hint">Click another part's note to switch to it. Drag a note to move it, or its end to resize. Drop it on another note on the same line to join them and everything between. Drag empty space to select. Ctrl-click picks several, Shift-click a range of notes. Double-click adds or deletes. Right-click for more. Right-drag or Shift-drag empty space to loop, Esc clears. Shift-click empty space loops from the playhead to there. Middle-drag or Shift+wheel scrolls, Ctrl+wheel zooms, Alt ignores snap. Right-click a note and choose Set fret position to say where you play it; the other notes follow. To cut a stretch out of the song, mark it like a loop, then press Cut out marked time.</p></div>
  <div class="card" id="neckwrap"><svg id="neck" role="img" aria-label="Fretboard showing the current notes"></svg></div>
  <div class="card" id="sung" hidden></div>
  <div class="card" id="lycard" aria-label="Lyrics. Click a line to jump to it." hidden></div>
@@ -184,7 +190,7 @@ pre b{font-weight:700}.ca{color:var(--s0)}.cb{color:var(--s1)}.cc{color:var(--s2
   <div id="tab"></div></section>
 </section>
 </main>
-<button type="button" id="quit" title="Shuts down the background app">Quit app</button>
+<div id="server"><button type="button" id="reboot" title="Restarts the background app and reloads this page">Restart server</button><button type="button" id="quit" title="Shuts down the background app">Quit app</button></div>
 <div id="drop-veil" hidden>Drop your recording</div>
 <div id="menu" role="menu" hidden></div>
 <dialog id="ask" aria-labelledby="ask-title" aria-describedby="ask-text"><h2 id="ask-title"></h2><p id="ask-text"></p><input id="ask-input" aria-labelledby="ask-title" maxlength="120"><div></div></dialog>
@@ -194,12 +200,14 @@ const $=id=>document.getElementById(id), audio=$('audio');
 Object.defineProperty($('mixwrap'),'value',{get:()=>String($('mix').checked), set:v=>{$('mix').checked=String(v)==='true'}});
 const NAMES="C C# D D# E F F# G G# A A# B".split(" ");
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue('--'+v).trim();
-const PART={guitar:['s1','s5','s0'],bass:['s4'],vocals:['s3','s2','s4']};
+const PART={guitar:['s1','s5','s0'],bass:['s4'],vocals:['s3','s2','s4'],drums:['s2','s3','s0']};
+const DRUM={35:'Kick',36:'Kick',37:'Rim',38:'Snare',39:'Clap',40:'Snare',41:'Low tom',42:'Hat',43:'Low tom',44:'Pedal hat',45:'Tom',46:'Open hat',47:'Tom',48:'High tom',49:'Crash',50:'High tom',51:'Ride',52:'China',53:'Bell',55:'Splash',57:'Crash',59:'Ride'};
+const noteLabel=(kind,n)=>kind==='drums'&&DRUM[n.p]||n.pitch;
 let pal; const readPal=()=>{pal={s:[0,1,2,3,4,5].map(i=>css('s'+i)),ink:css('ink'),soft:css('soft'),wave:css('wave'),accent:css('accent'),dot:css('dot')}};
 const pitch=n=>{const m=n.match(/^([A-G]#?)(-?\d+)$/);return NAMES.indexOf(m[1])+12*(+m[2]+1)};
 let files=[], file, data, midi, part, wave=[], loop=null, drag=null, taps=[];
 
-const guess=n=>/bass/i.test(n)?'bass':/vox|vocal|voice|sing|harmon|choir/i.test(n)?'vocals':'guitar';
+const guess=n=>/drum|perc|\bkit\b/i.test(n)?'drums':/bass/i.test(n)?'bass':/vox|vocal|voice|sing|harmon|choir/i.test(n)?'vocals':'guitar';
 /* several tracks are summed into one for playback and the waveform */
 async function mixdown(list){const ctx=new AudioContext();
  try{const bufs=await Promise.all(list.map(async f=>ctx.decodeAudioData(await f.arrayBuffer())));
@@ -212,41 +220,44 @@ async function mixdown(list){const ctx=new AudioContext();
   for(let i=0;i<n;i++)out.setInt16(44+i*2,sum[i]/peak*32767,true);
   return new File([out.buffer],list[0].name,{type:'audio/wav'});
  }finally{ctx.close()}}
-let picking=0;
-async function choose(picked){ picked=[...picked]; if(!picked.length)return; remember({files:picked}); const mine=++picking; if(syncTimer)push(); savedKey=null; $('go').disabled=true; $('go').textContent='Transcribe';
+let picking=0, picked_=[];   /* everything chosen, MIDI and tabs included, for reopening after a refresh */
+async function choose(picked){ picked=[...picked]; if(!picked.length)return; picked_=picked; remember({files:picked}); const mine=++picking; if(syncTimer)push(); savedKey=null; $('go').disabled=true; $('go').textContent='Transcribe';
  audio.pause(); $('stage').hidden=true; say('');
  const isNotes=f=>/\.(midi?|txt)$/i.test(f.name), notes=picked.filter(isNotes), list=picked.filter(f=>!isNotes(f));
  if(!list.length){ files=[]; $('tracks').replaceChildren(); $('tracks').hidden=true; $('sources').hidden=false; syncSources();
   $('fname').textContent=notes.length>1?`${notes.length} files`:notes[0].name;
   try{const got=await importNotes(notes,mine); if(!got)return;
-   const ends=Object.entries(got.result).filter(([k])=>k!=='midi_base64').flatMap(([,r])=>r.notes.map(n=>n.end));
+   const names=Object.keys(got.result).filter(k=>got.result[k]?.notes), ends=names.flatMap(k=>got.result[k].notes.map(n=>n.end));   /* a saved one carries lyrics and such too */
    const quiet=silence(Math.min(3600,Math.max(1,...ends)+1),notes[0].name);
-   play_from(quiet); hasRecording(false); Object.keys(got.result).forEach(k=>k!=='midi_base64'&&heard.add(k));
-   await present(got.result,got.shifted)}
+   play_from(quiet); hasRecording(false); names.forEach(k=>heard.add(k));
+   await presentImport(got)}
   catch(err){say("Couldn't import that. "+err.message,true)}
   return }
  const many=list.length>1; $('fname').textContent=many?`${list.length} tracks`:list[0].name;
  $('tracks').hidden=!many; for(const id of ['sources','sgwrap','svwrap','mixwrap'])$(id).hidden=many;
  $('tracks').replaceChildren(...(many?list:[]).map(f=>{const row=document.createElement('div'), label=document.createElement('span'), nm=document.createElement('input'), k=document.createElement('select');
   label.textContent=f.name; nm.value=f.name.replace(/\.[^.]+$/,''); nm.setAttribute('aria-label','Part name for '+f.name); k.setAttribute('aria-label','Instrument in '+f.name);
-  k.innerHTML='<option value="guitar">Guitar</option><option value="bass">Bass</option><option value="vocals">Voice</option>'; k.value=guess(f.name); k.onchange=syncTuning; row.append(label,nm,k); return row}));
+  k.innerHTML='<option value="guitar">Guitar</option><option value="bass">Bass</option><option value="vocals">Voice</option><option value="drums">Drums</option>'; k.value=guess(f.name); k.onchange=syncTuning; row.append(label,nm,k); return row}));
  syncTuning();
  if(!many)syncSources();
  try{const playable=many?await mixdown(list):list[0]; if(mine!==picking)return; files=list; file=playable;
   play_from(file); hasRecording(true); $('go').disabled=false;
-  if(notes.length){try{const got=await importNotes(notes,mine); if(got)await present(got.result,got.shifted)}catch(err){say("Couldn't import the MIDI or tab. "+err.message,true)}}
+  if(notes.length){try{const got=await importNotes(notes,mine,list); if(got)await presentImport(got)}catch(err){say("Couldn't import the MIDI or tab. "+err.message,true)}}
   else await recall(list,mine)}
  catch{say("Couldn't open one of those files. Try WAV, MP3 or FLAC.",true)} }
 $('strings').innerHTML=[0,1,2,3,4,5].map(i=>`<i style="background:var(--s${i})"></i>`).join('');
 function labelTheme(){$('theme').textContent=document.documentElement.dataset.theme==='dark'?'Light mode':'Dark mode';readPal()}
 $('theme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('theme',t)}catch{}labelTheme()};
 labelTheme();
+$('reboot').onclick=async()=>{if(!await ask('Restart the server?','Your edits are saved first. Anything still processing is lost.',[['Cancel',null],['Restart',true,'danger']]))return;
+ try{await settled(); const res=await fetch('/restart',{method:'POST',headers:{'X-Tabber':'1'}}); if(!res.ok)throw 0; say('Restarting…')}
+ catch{say("Couldn't restart from here. Run start.bat instead.",true)}};
 $('quit').onclick=async()=>{if(!await ask('Stop Tabber?','Anything still processing is lost.',[['Cancel',null],['Stop Tabber',true,'danger']]))return;
  try{await fetch('/quit',{method:'POST',headers:{'X-Tabber':'1'}});say('Tabber has stopped. Run start.bat to open it again.')}catch{say("Tabber isn't running.",true)}};
 const srcBtns=[...$('sources').children], on=b=>b.getAttribute('aria-pressed')==='true', press=(b,v)=>b.setAttribute('aria-pressed',v);
 const parts3=srcBtns.filter(b=>b.dataset.v!=='band'), band=srcBtns.find(b=>b.dataset.v==='band');
 function syncSources(){const picked=parts3.filter(on).map(b=>b.dataset.v); $('source').value=picked.join(',');
- press(band,picked.length===3); const many=!$('tracks').hidden;
+ press(band,picked.length===parts3.length); const many=!$('tracks').hidden;
  $('mixwrap').hidden=many||picked.length!==1; $('sgwrap').hidden=many||!picked.includes('guitar'); $('svwrap').hidden=many||!picked.includes('vocals'); syncTuning();}
 function syncTuning(){const many=!$('tracks').hidden, has=kind=>many?
  [...$('tracks').children].some(row=>row.querySelector('select').value===kind):parts3.some(b=>b.dataset.v===kind&&on(b)), hasGuitar=has('guitar');
@@ -259,14 +270,14 @@ band.onclick=()=>{const all=!on(band); parts3.forEach((b,i)=>press(b,all||i===0)
 syncSources();
 /* The tab is laid out here, to fit the panel: as many bars per line as there is room for, then spaced to the edge. */
 let tabText='', tabTuning=null;
-const STRING=/^[A-Ga-g]#? *\|/;
+const STRING=/^([A-Ga-g]#? *|CC|HH|TM|SD|BD)\|/;
 function paintTab(text,tuning){ tabText=text; tabTuning=tuning; tabHeader(); layTab() }
 function tabHeader(){ const r=data[part], bpm=(timing.tempo||'').split(',').map(x=>Math.round(+x.split(':').pop())).filter(Boolean);
  const average=!bpm.length?'As played':`${timing.tempo.includes(':')?tempoStats(timing.tempo,Math.max(1,isFinite(audio.duration)&&audio.duration||0,...r.notes.map(n=>n.end))).full.mean:bpm[0]} BPM`;
  const facts=[['Tuning',tabTuning?tabTuning.map(m=>NAMES[m%12]).join(' '):null],
   [bpm.length?'Average tempo':'Tempo',average],
-  ['Beats per bar',bpm.length&&tabTuning?timing.beats:null],['Notes',r.note_count]].filter(f=>f[1]!=null);
- $('tabtitle').textContent=`${part[0].toUpperCase()+part.slice(1)} ${tabTuning?'tab':'notes'}`;
+  ['Beats per bar',bpm.length&&(tabTuning||r.kind==='drums')?timing.beats:null],['Notes',r.note_count]].filter(f=>f[1]!=null);
+ $('tabtitle').textContent=`${part[0].toUpperCase()+part.slice(1)} ${tabTuning||r.kind==='drums'?'tab':'notes'}`;
  $('tabtitle').style.setProperty('--c',[...$('parts').children].find(b=>b.dataset.s===part)?.style.getPropertyValue('--c')||'var(--accent)');
  $('tabmeta').replaceChildren(...facts.map(([k,v])=>el('div','',el('dt','',k),el('dd','',String(v))))) }
 function tabSections(){ const out=[];
@@ -342,8 +353,14 @@ $('form').onsubmit=async e=>{e.preventDefault();
   guitar_tuning:$('guitar-tuning').value==='custom'?$('custom-tuning').value:$('guitar-tuning').value,short_notes:$('short-notes').value});
  const body=new FormData(); for(const f of files)body.append('file',f);
  for(const row of $('tracks').children){body.append('name',row.querySelector('input').value);body.append('kind',row.querySelector('select').value)}
- $('go').disabled=true; audio.pause(); const t0=Date.now(), mine=files;
- const shown=!$('stage').hidden; $('stage').hidden=true;   /* old results come back only if this run doesn't finish */
+ const mine=files, t0=Date.now();
+ watch(async read=>{const {job}=await read(await fetch('/transcribe?'+q,{method:'POST',body,headers:{'X-Tabber':'1'}}));
+  remember({files:mine,job,t0}); return job}, 'Uploading', mine, t0);   /* remembered, so a refresh can pick the run up again */
+};
+/* Follows one run to its end, whether it was started just now or before a refresh. */
+async function watch(begin,first,mine,t0,wordsOnly){
+ $('go').disabled=true; $('lyr').disabled=true; if(!wordsOnly)audio.pause();
+ const shown=!$('stage').hidden; if(!wordsOnly)$('stage').hidden=true;   /* old results come back only if this run doesn't finish */
  const show_=(msg,f,all)=>{const secs=Math.round((Date.now()-t0)/1000);
   $('prog').hidden=false; $('pmsg').textContent=msg; $('ptime').textContent=`${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`;
   $('pbar').value=f??0; $('ppct').textContent=`${Math.round((f??0)*100)}%`;   /* a stage that can't measure itself waits at zero */
@@ -351,23 +368,25 @@ $('form').onsubmit=async e=>{e.preventDefault();
  let stage=null;
  const filled=async()=>{$('pbar').value=1; $('ppct').textContent='100%'; await new Promise(r=>setTimeout(r,350))};
  const read=async res=>{if(!res.ok){let t=await res.text();try{t=JSON.parse(t).detail}catch{}throw new Error(t)}return res.json()};
- say(''); show_('Uploading',null,0);
+ say(''); show_(first,null,0);
  let job, cancelled=false; const stop=()=>fetch(`/jobs/${job}/cancel`,{method:'POST',headers:{'X-Tabber':'1'}}).catch(()=>{});
  $('cancel').disabled=false;
  $('cancel').onclick=()=>{cancelled=true; $('cancel').disabled=true; show_('Cancelling',null); if(job)stop()};
  try{
-  ({job}=await read(await fetch('/transcribe?'+q,{method:'POST',body,headers:{'X-Tabber':'1'}})));
+  job=await begin(read);
   if(cancelled)stop();
   let st, misses=0;
   for(;;){ if(cancelled){say('Cancelled.');return}
    try{st=await read(await fetch('/jobs/'+job)); misses=0}catch(e){if(++misses>5)throw e; st=null}
-   if(st){if(st.state==='done'){await filled(); show_('Done',1,1); await filled(); break} if(st.state==='cancelled'){say('Cancelled.');return} if(st.state==='failed')throw new Error(st.error); if(!cancelled){if(stage&&st.message!==stage)await filled(); stage=st.message; show_(st.message,st.fraction,st.overall??0)}}
+   if(st){if(mine===files&&['done','cancelled','failed'].includes(st.state))remember({files:wordsOnly?picked_:mine});   /* over: nothing to pick up */
+    if(st.state==='done'){await filled(); show_('Done',1,1); await filled(); break} if(st.state==='cancelled'){say('Cancelled.');return} if(st.state==='failed')throw new Error(st.error); if(!cancelled){if(stage&&st.message!==stage)await filled(); stage=st.message; show_(st.message,st.fraction,st.overall??0)}}
    await new Promise(r=>setTimeout(r,700))}
   if(mine!==files)return;   // a different recording was chosen while this one ran
-  await present(st.result,false); if(keptNote){say(keptNote); keptNote=''}
- }catch(err){say("Couldn't transcribe this file. "+err.message+"\nDetails are in logs\\tabber.log.",true)}
- finally{$('prog').hidden=true;$('go').disabled=false; if(shown&&mine===files)$('stage').hidden=false}
-};
+  if(wordsOnly)gotLyrics(st.result.lyrics);
+  else{savedKey=await keyOf(mine); await present(st.result,false); if(keptNote){say(keptNote); keptNote=''}}
+ }catch(err){say((wordsOnly?"Couldn't write the lyrics. ":"Couldn't transcribe this file. ")+err.message+"\nDetails are in logs\\tabber.log.",true)}
+ finally{$('prog').hidden=true;$('go').disabled=!files.length; $('lyr').disabled=!files.length; if(shown&&mine===files)$('stage').hidden=false}
+}
 async function present(result,shifted){
   const {midi_base64,detected,lyrics,edited:was,cuts:removed,...parts}=result;
   found=detected||null;
@@ -376,7 +395,7 @@ async function present(result,shifted){
   midi=midiBlob(midi_base64);
   flush(); for(const r of Object.values(parts)){for(const n of r.notes){n.p=pitch(n.pitch); n.vel??=.7} r.notes.sort(order)}
   clearTimeout(syncTimer); syncTimer=null; version++; sel.clear(); last=null; drag=null; undone=[]; redone=[]; edited=!!was; SPAN=10; $('undo').disabled=$('redo').disabled=true;
-  data=parts; cuts=removed||[]; wave=[]; await recut(); loop=null; pan=null; $('unloop').hidden=true;
+  data=parts; cuts=removed||[]; wave=[]; await recut(); await keptLyrics(); loop=null; pan=null; $('unloop').hidden=true;
   const typed=$('tempo').value.trim();
   setTiming({tempo:detected?detected.tempo:typed.toLowerCase()==='auto'?'':typed, grid:+$('grid').value, beats:+$('beats').value||4});
   $('stage').hidden=false;
@@ -385,8 +404,9 @@ async function present(result,shifted){
    seen[k]=(seen[k]??-1)+1; b.textContent=`${s} (${data[s].note_count} notes)`;
    b.dataset.c=PART[k][seen[k]%PART[k].length]; b.style.setProperty('--c',`var(--${b.dataset.c})`); b.dataset.s=s; b.type='button'; b.onclick=()=>show(s); return b}));
   $('voices').replaceChildren(...[...$('parts').children].map(p=>{const b=document.createElement('button'), s=p.dataset.s;
-   b.type='button'; b.textContent=`${s} notes`; b.style.cssText=p.style.cssText; press(b,heard.has(s));
-   b.onclick=()=>{heard.has(s)?heard.delete(s):heard.add(s); press(b,heard.has(s)); wake(); flush()}; return b}));
+   b.type='button'; b.textContent=`${s} notes`; press(b,heard.has(s));
+   b.onclick=()=>{heard.has(s)?heard.delete(s):heard.add(s); press(b,heard.has(s)); wake(); flush()};
+   const c=el('span','chan',b,slider(`${s} volume`,volumeOf(s),v=>setVolume(s,v))); c.style.cssText=p.style.cssText; return c}));
   show(Object.keys(data)[0]);
 }
 
@@ -444,16 +464,33 @@ let words=[], sungLine=-1;
 const clock=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 function showLyrics(lines){ words=lines; sungLine=-1; $('lycard').hidden=!lines.length;
  $('lycard').replaceChildren(...lines.map(l=>{const b=document.createElement('button'), t=document.createElement('time');
-  b.type='button'; t.textContent=clock(l.start); b.append(t,l.text); b.onclick=()=>{audio.currentTime=l.start; pan=null}; return b}))}
+  b.type='button'; t.textContent=clock(l.start); b.append(t,l.text); b.onclick=()=>{audio.pause(); audio.currentTime=l.start; pan=null; b.blur()};   /* parked there; Space starts it */ return b}))}
 function followLyrics(){ const i=words.findIndex(l=>audio.currentTime>=l.start&&audio.currentTime<l.end);
  if(i===sungLine)return; $('lycard').children[sungLine]?.classList.remove('now'); sungLine=i; const b=$('lycard').children[i];
  if(b){b.classList.add('now'); const box=$('lycard'); box.scrollTop=b.offsetTop-box.offsetTop-box.clientHeight/2}}
 
+/* lyrics on their own: the recording is listened to again, the notes are left alone */
+const throughCuts=lines=>[...earlierCuts,...cuts].reduce((list,[a,b])=>{const f=t=>t<=a?t:t>=b?t-(b-a):a;
+ return list.map(l=>({...l,start:f(l.start),end:f(l.end)})).filter(l=>l.end-l.start>.05)},lines);
+function gotLyrics(lines){ if(!lines.length)return say('No singing was picked up.');
+ showLyrics(throughCuts(lines)); sync(); say(`Wrote ${words.length} ${words.length===1?'line':'lines'} of lyrics. Click one to jump to it.`) }
+async function keptLyrics(){ const mine=files; if(!mine.length||words.length)return;
+ try{const res=await fetch('/lyrics/'+await keyOf(mine)); if(res.ok){const lines=await res.json(); if(mine===files&&!words.length)showLyrics(throughCuts(lines))}}catch(e){console.warn(e)} }
+$('lyr').onclick=()=>{ const mine=files, t0=Date.now(), rows=[...$('tracks').children], body=new FormData(); if(!mine.length)return;
+ let voice=0, separate=$('source').value!=='vocals'||String($('mixwrap').value)==='true';
+ if(rows.length){ voice=rows.findIndex(r=>r.querySelector('select').value==='vocals'); separate=false;
+  if(voice<0)return say('Set one of the tracks to Voice first, so there is singing to listen to.',true) }
+ for(const f of mine)body.append('file',f);
+ watch(async read=>{const {job}=await read(await fetch(`/lyrics?voice=${voice}&separate=${separate}`,{method:'POST',body,headers:{'X-Tabber':'1'}}));
+  remember({files:picked_,job,t0,lyrics:true}); return job}, 'Uploading', mine, t0, true);
+ $('prog').scrollIntoView({block:'nearest'}) };
+
 /* a recording that was processed before loads its saved result */
 const hex=async bytes=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function keyOf(list){const each=[]; for(const f of list)each.push(await hex(await f.arrayBuffer()));
+ return hex(new TextEncoder().encode(each.sort().join(',')))}
 async function recall(list,mine){
- try{const each=[]; for(const f of list)each.push(await hex(await f.arrayBuffer()));
-  const key=await hex(new TextEncoder().encode(each.sort().join(','))); if(mine!==picking)return; savedKey=key;
+ try{const key=await keyOf(list); if(mine!==picking)return; savedKey=key;
   const res=await fetch('/saved/'+key);
   if(!res.ok||mine!==picking)return;
   if(res.headers.get('X-Has-Audio')==='0'){const body=new FormData(); for(const f of list)body.append('file',f);   /* so the Saved menu can reopen it */
@@ -465,7 +502,7 @@ async function recall(list,mine){
  }catch(e){console.warn(e)} }
 function restore(o){
  const set=(id,v)=>{$(id).value=String(v)};
- if($('tracks').hidden){const picked=o.source==='band'?['guitar','bass','vocals']:o.source.split(',');
+ if($('tracks').hidden){const picked=o.source==='band'?['guitar','bass','vocals','drums']:o.source.split(',');
   parts3.forEach(b=>press(b,picked.includes(b.dataset.v)))}
  else [...$('tracks').children].forEach((row,i)=>{if(o.name[i]!=null){row.querySelector('input').value=o.name[i];row.querySelector('select').value=o.kind[i]}});
  set('mixwrap',o.mix); set('sg',o.split_guitar); set('sv',o.split_vocals); set('tempo',o.auto_tempo?'auto':o.tempos.join(',')); set('lyric-opt',o.lyrics??true); set('grid',o.grid); set('beats',o.beats); set('bass5',o.bass5); set('short-notes',o.short_notes);
@@ -473,7 +510,17 @@ function restore(o){
  if($('tracks').hidden)syncSources(); else syncTuning() }
 
 /* the Saved menu: every transcribed song, most recently used first */
-const songName=s=>s.title?s.title:s.names.length?s.names.map(n=>n.replace(/\.[^.]+$/,'')).join(', '):'Unnamed song';
+/* a saved song can be made of recordings, MIDI or tab files, or both */
+const isNotesName=n=>/\.(midi?|txt)$/i.test(n), bare=list=>list.map(n=>n.replace(/\.[^.]+$/,'')).join(', ');
+const songName=s=>{if(s.title)return s.title; const audio=s.names.filter(n=>!isNotesName(n));
+ return s.names.length?bare(audio.length?audio:s.names):'Unnamed song'};
+/* what's in a saved entry, one fact a line */
+function savedDetails(s,when){ const audio=s.names.filter(n=>!isNotesName(n)), files=s.names.filter(isNotesName);
+ const midi=files.filter(n=>!/\.txt$/i.test(n)), tabs=files.filter(n=>/\.txt$/i.test(n)), lines=[['Audio',audio.join(', ')||(files.length?'none':'not kept')]];
+ if(midi.length)lines.push(['MIDI',midi.join(', ')]); if(tabs.length)lines.push(['Tab',tabs.join(', ')]); if(!files.length)lines.push(['Notes','transcribed from the audio']);
+ const counts=Object.entries(s.counts||{}).map(([p,n])=>`${p} ${n}`).join(', ')||`${s.parts.join(' and ')}, ${s.notes} notes`;
+ const extra=[s.version&&s.renamed?`version ${s.number}`:'',when,s.edited?'edited':'',s.lyrics?'has lyrics':''].filter(Boolean).join(', ');
+ return [...lines.map(([k,v])=>el('span','file',el('b','',k+' '),v)),el('span','',counts),el('span','',extra)] }
 const entryName=s=>s.version&&!s.renamed?`${songName(s)}, version ${s.number}`:songName(s);
 function showSaved(open){ $('savedlist').hidden=!open; $('savedbtn').setAttribute('aria-expanded',open) }
 $('savedbtn').onclick=()=>{ if(!$('savedlist').hidden)return showSaved(false); listSaved() };
@@ -481,7 +528,7 @@ async function listSaved(){
  const list=$('savedlist'); list.replaceChildren(el('p','','Loading')); showSaved(true);
  try{const res=await fetch('/saved'); if(!res.ok)throw 0; const songs=await res.json();
   list.replaceChildren(...songs.length?songs.map(s=>{const when=new Date(s.when).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-    const b=el('button','',el('strong','',entryName(s)),el('span','',`${s.version&&s.renamed?`version ${s.number}, `:''}${when}, ${s.parts.join(' and ')}, ${s.notes} ${s.notes===1?'note':'notes'}${s.names.length?'':', no recording kept'}`));
+    const b=el('button','',el('strong','',entryName(s)),...savedDetails(s,when));
     b.type='button'; b.onclick=()=>{showSaved(false); openSaved(s).catch(e=>say("Couldn't open that saved song. "+e.message,true))};
     b.oncontextmenu=e=>{e.preventDefault(); openMenu(e.clientX,e.clientY,[['Rename','',()=>renameSaved(s)],['Delete','',()=>deleteSaved(s)]])}; return b}).concat(el('p','','Right-click a song to rename or delete it.'))
    :[el('p','','Nothing saved yet. Songs appear here once you transcribe them.')])
@@ -513,20 +560,25 @@ async function openSaved(s){ say('Opening '+songName(s));
  say('This song was saved without its recording. Open the original file once and it will be kept from then on.'+(note?' '+note:'')) }
 
 /* MIDI and tab files: nothing to transcribe, just read the notes */
-async function importNotes(list,mine){
+async function importNotes(list,mine,audioFiles=[]){
  const q=new URLSearchParams({tempo:$('tempo').value.trim().toLowerCase()==='auto'?'':$('tempo').value,grid:$('grid').value,beats:$('beats').value||4,bass5:$('bass5').value,
   guitar_tuning:$('guitar-tuning').value==='custom'?$('custom-tuning').value:$('guitar-tuning').value});
- const body=new FormData(); for(const f of list)body.append('file',f);
+ const body=new FormData(); for(const f of [...audioFiles,...list])body.append('file',f);
  const res=await fetch('/import?'+q,{method:'POST',body,headers:{'X-Tabber':'1'}});
  if(!res.ok){let t=await res.text();try{t=JSON.parse(t).detail}catch{}throw new Error(t)}
  const got=await res.json(); return mine===picking?got:null }
+/* from here on every edit is saved, as for a transcribed song */
+async function presentImport(got){ savedKey=got.key||null;
+ await present(got.result,got.shifted);
+ if(got.restored){ if(got.result.edited||!picked_.some(f=>/\.txt$/i.test(f.name)))push(true);   /* refit frets; a written tab is left as written */
+  say('Opened with the edits you made last time. To start over from the file, delete this song under Saved and open it again.') } }
 /* with no recording, a silent track of the right length keeps play, seek, loop and speed working */
 function silence(seconds,name){const rate=8000,n=Math.ceil(seconds*rate),d=new DataView(new ArrayBuffer(44+n));
  const str=(o,s)=>[...s].forEach((c,i)=>d.setUint8(o+i,c.charCodeAt(0)));
  str(0,'RIFF');d.setUint32(4,36+n,true);str(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);
  d.setUint32(24,rate,true);d.setUint32(28,rate,true);d.setUint16(32,1,true);d.setUint16(34,8,true);str(36,'data');d.setUint32(40,n,true);
  new Uint8Array(d.buffer,44).fill(128); return new File([d.buffer],name,{type:'audio/wav'})}
-function hasRecording(yes){const b=$('rec'); b.disabled=!yes; press(b,yes); audio.muted=false}
+function hasRecording(yes){const b=$('rec'); b.disabled=!yes; press(b,yes); audio.muted=false; $('recvol').disabled=!yes; $('lyr').disabled=!yes}
 function play_from(f){file=f; cuts=[]; earlierCuts=[]; audioKey='[]'; URL.revokeObjectURL(audio.src); audio.src=URL.createObjectURL(f)}
 const midiBlob=b64=>new Blob([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))],{type:'audio/midi'});
 function show(s){part=s; sel.clear(); last=null; fitRange(); for(const b of $('parts').children)b.setAttribute('aria-pressed',b.dataset.s===s);
@@ -549,29 +601,51 @@ $('unloop').onclick=()=>clearLoop();
    so seeking, looping and speed apply to both. */
 let ac=null, out=null, live=[], upto=null;
 const heard=new Set();
-function wake(){ if(!ac){ac=new AudioContext(); out=ac.createGain(); const limit=ac.createDynamicsCompressor(); out.connect(limit).connect(ac.destination); out.gain.value=+$('vol').value}
+/* a volume for the recording and one for each part's notes, remembered in this browser */
+let volumes={}, gains={};
+try{volumes=JSON.parse(localStorage.getItem('volumes'))||{}}catch{}
+const volumeOf=s=>volumes['part:'+s]??.6;
+function keepVolumes(){try{localStorage.setItem('volumes',JSON.stringify(volumes))}catch{}}
+function setVolume(s,v){volumes['part:'+s]=v; if(gains[s])gains[s].gain.value=v; keepVolumes()}
+function gainFor(s){ if(!gains[s]){gains[s]=ac.createGain(); gains[s].gain.value=volumeOf(s); gains[s].connect(out)} return gains[s] }
+function slider(label,value,set){const i=document.createElement('input'); i.type='range'; i.min=0; i.max=1; i.step=.05; i.value=value; i.title=label; i.setAttribute('aria-label',label);
+ i.oninput=()=>set(+i.value); i.onpointerup=()=>i.blur();   /* so Space still plays afterwards */ return i}
+$('recvol').value=audio.volume=volumes.recording??1;
+$('recvol').oninput=e=>{volumes.recording=audio.volume=+e.target.value; keepVolumes()};
+$('recvol').onpointerup=e=>e.target.blur();
+function wake(){ if(!ac){ac=new AudioContext(); out=ac.createGain(); const limit=ac.createDynamicsCompressor(); out.connect(limit).connect(ac.destination)}
  ac.resume() }
 function flush(){ for(const o of live){try{o.stop()}catch{}} live=[]; upto=null }
-function voice(kind,n,when,length){ const o=ac.createOscillator(), g=ac.createGain(), level=.08+.22*n.vel;
+/* drum sounds: a falling thump for kick and toms, filtered noise for everything else */
+let hiss=null;
+function drum(n,when,to){ const p=n.p, g=ac.createGain(), level=.15+.45*n.vel;
+ const tom={41:90,43:105,45:125,47:145,48:170,50:200}[p], kick=p<=36;
+ const fade=kick?.09:tom?.12:p===38||p===40?.07:p===46?.14:p===49||p===57||p===52||p===55?.45:p===51||p===53||p===59?.3:.025;
+ let o;
+ if(kick||tom){o=ac.createOscillator(); o.frequency.setValueAtTime(kick?140:tom*1.6,when); o.frequency.exponentialRampToValueAtTime(kick?48:tom,when+.09); o.connect(g)}
+ else{ if(!hiss){hiss=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate); const d=hiss.getChannelData(0); for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  o=ac.createBufferSource(); o.buffer=hiss; const f=ac.createBiquadFilter(), snare=p>=37&&p<=40; f.type=snare?'bandpass':'highpass'; f.frequency.value=snare?2200:p>=49?4000:7500; if(snare)f.Q.value=.6; o.connect(f).connect(g) }
+ g.gain.setValueAtTime(level,when); g.gain.setTargetAtTime(0,when+.004,fade);
+ g.connect(to); o.start(when); o.stop(when+fade*5); live.push(o); o.onended=()=>{live=live.filter(x=>x!==o)} }
+function voice(kind,n,when,length,to){ if(kind==='drums')return drum(n,when,to); const o=ac.createOscillator(), g=ac.createGain(), level=.08+.22*n.vel;
  o.frequency.value=440*2**((n.p-69)/12); o.type={guitar:'sawtooth',bass:'triangle',vocals:'sine'}[kind];
  const attack=kind==='vocals'?.05:.008, stop=when+Math.max(length,.05);
  g.gain.setValueAtTime(0,when); g.gain.linearRampToValueAtTime(level,when+attack);
  if(kind!=='vocals')g.gain.setTargetAtTime(level*.3,when+attack,kind==='bass'?.5:.25);
  g.gain.setTargetAtTime(0,stop,.02);
  if(kind==='guitar'){const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=Math.min(5000,o.frequency.value*6); o.connect(f).connect(g)}else o.connect(g);
- g.connect(out); o.start(when); o.stop(stop+.15); live.push(o); o.onended=()=>{live=live.filter(x=>x!==o)} }
+ g.connect(to); o.start(when); o.stop(stop+.15); live.push(o); o.onended=()=>{live=live.filter(x=>x!==o)} }
 function schedule(){ if(!ac||audio.paused||!data)return;
  const now=audio.currentTime, rate=audio.playbackRate, edge=loop&&now<loop[1]?loop[1]:Infinity, to=Math.min(now+1.2*rate,edge), from=upto??now;
  for(const s of heard)for(const n of data[s]?.notes||[]){
   /* right after a jump, also pick up notes already sounding */
   if(n.start>=to||(upto==null?n.end<=now:n.start<from))continue;
-  const at=Math.max(n.start,now); voice(data[s].kind,n,ac.currentTime+(at-now)/rate,(Math.min(n.end,edge)-at)/rate)}
+  const at=Math.max(n.start,now); voice(data[s].kind,n,ac.currentTime+(at-now)/rate,(Math.min(n.end,edge)-at)/rate,gainFor(s))}
  upto=Math.max(from,to) }
 setInterval(schedule,50);
 audio.addEventListener('play',()=>{if(heard.size)wake();flush();schedule()});
 for(const e of ['pause','seeking','ratechange','emptied'])audio.addEventListener(e,flush);
 $('rec').onclick=()=>{press($('rec'),!on($('rec'))); audio.muted=!on($('rec'))};
-$('vol').oninput=e=>{if(out)out.gain.value=+e.target.value};
 
 /* note editor: a window of time that follows the playhead, with the usual DAW moves */
 const roll=$('roll'), RULER=20, H=340, menu=$('menu');
@@ -588,9 +662,14 @@ audio.addEventListener('play',()=>pan=null);
 function setTiming(t){ timing=t;
  const all=Object.values(data).flatMap(r=>r.notes.map(n=>n.start));
  beatmap=(t.tempo||'').split(',').filter(x=>x.trim()).map(x=>{const [span,bpm]=x.includes(':')?x.split(':'):['',x], [a,b]=span?span.split('-').map(Number):[0,Infinity], slack=7.5/+bpm;
-  const inside=all.filter(s=>s>=a-slack&&s<b-slack); return {a,b,bpm:+bpm,t0:inside.length?Math.min(...inside):a}}).filter(x=>x.bpm>0)}
+  const inside=all.filter(s=>s>=a-slack&&s<b-slack); return {a,b,bpm:+bpm,t0:inside.length?Math.min(...inside):a}}).filter(x=>x.bpm>0); syncSnap()}
 const sectionAt=t=>[...beatmap].reverse().find(s=>t>=s.a-7.5/s.bpm&&t<s.b-7.5/s.bpm)||beatmap[0];
-const stepAt=t=>{const s=sectionAt(t);return s?60/s.bpm/timing.grid:.1};
+/* the editor's own grid, in slots per beat; the tab keeps the one it was written with */
+const slots=()=>+$('snap-size').value||(beatmap.length?timing.grid:4);
+const stepAt=t=>{const s=sectionAt(t);return (s?60/s.bpm:.4)/slots()};   /* without a tempo, a "beat" is 0.4s */
+function syncSnap(){ for(const o of $('snap-size').options){o.dataset.name??=o.textContent; const d=+o.value||4;
+  o.textContent=beatmap.length?o.dataset.name:`${+(.4/d).toFixed(3)} s`+(+o.value?'':' (default)')}
+ $('snap-size').disabled=!$('snap').checked }
 const gridTime=(t,round=Math.round)=>{const s=sectionAt(t), step=stepAt(t), t0=s?s.t0:0; return Math.max(0,t0+round((t-t0)/step+1e-6)*step)};
 const snapping=e=>$('snap').checked&&!e?.altKey;
 
@@ -599,7 +678,7 @@ function fitRange(){ const r=data[part], ps=Object.values(data).flatMap(x=>x.not
  while(hi-lo<14){lo--;hi++} range=[Math.max(0,lo),Math.min(127,hi)]}
 const rowH=()=>(H-RULER-8)/(range[1]-range[0]+1), rowY=p=>RULER+4+(range[1]-p)*rowH();
 function box(n){const [s,w]=shown(), W=roll.clientWidth, x=(n.start-s)/w*W; return {x,y:rowY(n.p)+1,w:Math.max(5,(n.end-n.start)/w*W-1),h:Math.max(6,rowH()-2)}}
-function hit(mx,my){ for(let i=data[part].notes.length-1;i>=0;i--){const n=data[part].notes[i], b=box(n);
+function hit(mx,my,notes=data[part].notes){ for(let i=notes.length-1;i>=0;i--){const n=notes[i], b=box(n);
   if(mx>=b.x&&mx<=b.x+b.w&&my>=b.y&&my<=b.y+b.h){const e=Math.min(7,b.w/3); return {n,edge:mx>b.x+b.w-e?'right':mx<b.x+e?'left':'move'}}}}
 const mouse=e=>{const r=roll.getBoundingClientRect(),[s,w]=shown(); return {x:e.clientX-r.left,y:e.clientY-r.top,t:Math.max(0,s+(e.clientX-r.left)/r.width*w)}};
 const pitchAt=y=>Math.max(0,Math.min(127,range[1]-Math.floor((y-RULER-4)/rowH())));
@@ -616,7 +695,7 @@ function history(from,to){ if(!from.length)return; to.push(snapshot()); const wa
  if(recutNeeded){cuts=was.cuts; loop=null; pan=null; $('unloop').hidden=true; retime(was.tempo,was.words); recut()}
  changed() }
 const undo=()=>history(undone,redone), redo=()=>history(redone,undone);
-let syncTimer=null, syncing=Promise.resolve(), version=0;
+let syncTimer=null, syncing=Promise.resolve(), version=0, unsaved=false;
 function sync(){ version++; clearTimeout(syncTimer); syncTimer=setTimeout(push,350) }
 function push(refresh){ clearTimeout(syncTimer); syncTimer=null;
  const mine=version, sent=data, key=savedKey, lists={}, parts={};
@@ -625,10 +704,10 @@ function push(refresh){ clearTimeout(syncTimer); syncTimer=null;
  syncing=syncing.then(async()=>{
   const res=await fetch('/render',{method:'POST',body,headers:{'X-Tabber':'1','Content-Type':'application/json'}});
   if(!res.ok)throw new Error(await res.text());
-  const got=await res.json(); if(mine!==version||sent!==data)return;
+  const got=await res.json(); unsaved=false; if(mine!==version||sent!==data)return;
   for(const k in lists){const r=data[k]; r.output=got[k].output; lists[k].forEach((n,i)=>{const m=got[k].notes[i]; if(m.fret==null){delete n.string;delete n.fret}else{n.string=m.string;n.fret=m.fret} if(m.alt)n.alt=m.alt;else delete n.alt})}
   midi=midiBlob(got.midi_base64); paintTab(data[part].output,data[part].tuning); lit=null;
- }).catch(e=>say("Couldn't update the tab and MIDI with your edit: "+e.message,true));
+ }).catch(e=>{unsaved=true; say("Couldn't update the tab and MIDI with your edit: "+e.message,true)});
  return syncing }
 const settled=()=>syncTimer?push():syncing;   // wait for the last edit before downloading
 
@@ -646,10 +725,22 @@ function join(){ const groups={}; for(const n of chosen())(groups[n.p]??=[]).pus
  edit(()=>many.forEach(([keep,...rest])=>{keep.end=Math.max(keep.end,...rest.map(n=>n.end)); data[part].notes=data[part].notes.filter(n=>!rest.includes(n)); rest.forEach(n=>sel.delete(n))})) }
 function split(t){ const cut=chosen().filter(n=>t>n.start+.03&&t<n.end-.03);
  if(cut.length)edit(()=>cut.forEach(n=>{const other={...n,start:t}; n.end=t; data[part].notes.push(other); sel.add(other)})) }
+/* Cut every selected note at the times `cuts(n)` gives for it; all the pieces stay selected. */
+function splitAll(cuts){ const list=chosen().map(n=>[n,cuts(n).filter(t=>t>n.start+.03&&t<n.end-.03)]).filter(([,c])=>c.length);
+ if(!list.length)return say('Nothing to split: the selected notes are too short for that.');
+ edit(()=>list.forEach(([n,c])=>{const end=n.end; let piece=n; for(const t of c){const next={...piece,start:t,end}; piece.end=t; data[part].notes.push(next); sel.add(next); piece=next}})) }
+const inPieces=count=>()=>splitAll(n=>Array.from({length:count-1},(_,i)=>n.start+(n.end-n.start)*(i+1)/count));
+function gridCuts(n){ const out=[]; let t=n.start; for(let i=0;i<500;i++){ const next=gridTime(t+stepAt(t)*.51); if(!(next>t+1e-6))break; t=next; if(t>=n.end)break; out.push(t)} return out }
+function splitChoices(x,y){ const which=sel.size===1?'the note':`${sel.size} notes`;
+ openMenu(x,y,[...[2,3,4].map(c=>[`Split ${which} into ${c}`,'',inPieces(c)]),
+  [`Split ${which} at grid lines`,beatmap.length?'':'needs a tempo',()=>splitAll(gridCuts),!beatmap.length]]) }
+/* one cut down the whole editor: every note of this part that is sounding at `t`, whatever its row */
+function splitRows(t){ const cut=data[part].notes.filter(n=>t>n.start+.03&&t<n.end-.03);
+ if(!cut.length)return say('No notes cross the playhead.'); sel=new Set(cut); split(t) }
 function copy(){ if(!need())return; const t=chosen()[0].start; clip=chosen().map(n=>({at:n.start-t,len:n.end-n.start,p:n.p,vel:n.vel})) }
 function paste(t){ if(!clip.length)return; edit(()=>{sel=new Set(clip.map(c=>({start:t+c.at,end:t+c.at+c.len,p:c.p,pitch:nname(c.p),vel:c.vel}))); data[part].notes.push(...sel)}) }
 function duplicate(){ if(!need())return; const keep=clip; copy(); const end=Math.max(...[...sel].map(n=>n.end)); paste(gridTime(end,Math.ceil)); clip=keep }
-function addNote(t,p){ const start=snapping()?gridTime(t,Math.floor):t; edit(()=>{const n={start,end:start+(beatmap.length?stepAt(start)*2:.25),p,pitch:nname(p),vel:.7}; data[part].notes.push(n); sel=new Set([n]); last=n}) }
+function addNote(t,p){ const start=snapping()?gridTime(t,Math.floor):t; edit(()=>{const n={start,end:start+(beatmap.length?120/sectionAt(start).bpm/timing.grid:.25),p,pitch:nname(p),vel:.7}; data[part].notes.push(n); sel=new Set([n]); last=n}) }
 const selectAll=()=>sel=new Set(data[part].notes);
 const clearLoop=()=>{loop=null;$('unloop').hidden=true};
 
@@ -710,7 +801,10 @@ $('trim-note').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('trim').cl
 roll.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});   // no browser autoscroll
 roll.onpointerdown=e=>{ closeMenu(); const m=mouse(e);
  if(e.button===1){roll.setPointerCapture(e.pointerId);scroll={view:view(),x:e.clientX};roll.style.cursor='grabbing';return}
- if(e.button!==0&&e.button!==2)return; roll.setPointerCapture(e.pointerId); const frozen=view(); if(audio.paused)pan=frozen[0];
+ if(e.button!==0&&e.button!==2)return;
+ /* a note of another part: switch to that part, so the click selects it */
+ if(m.y>=RULER&&!hit(m.x,m.y)){const other=Object.keys(data).find(k=>k!==part&&hit(m.x,m.y,data[k].notes)); if(other){const held=range; show(other); range=held}}
+ roll.setPointerCapture(e.pointerId); const frozen=view(); if(audio.paused)pan=frozen[0];
  const d={view:frozen,x:m.x,y:m.y,x2:m.x,y2:m.y,t:m.t,moved:false}, h=m.y>=RULER&&hit(m.x,m.y), toggle_=e.ctrlKey||e.metaKey;
  if(e.button===2){drag={...d,type:'loop',right:true,b:m.t,ev:e};return}
  if(m.y<RULER){drag={...d,type:'loop',b:m.t};return}
@@ -722,6 +816,12 @@ roll.onpointerdown=e=>{ closeMenu(); const m=mouse(e);
   for(const n of data[part].notes)if(n.start>=t0&&n.start<=t1&&n.p>=p0&&n.p<=p1)sel.add(n)}
  else{if(!sel.has(h.n))sel=new Set([h.n]); last=h.n}
  drag={...d,type:h.edge,lead:{n:h.n,start:h.n.start,end:h.n.end},base:[...sel].map(n=>({n,start:n.start,end:n.end,p:n.p,string:n.string,fret:n.fret})),before:snapshot(),plain:!toggle_&&!e.shiftKey} };
+/* Dropping one note onto another of the same pitch joins the two, with every note of that pitch in between.
+   `was` is where the dragged note started. -> the notes taken in and the stretch the joined note will cover */
+function joinSpan(n,was,onto){ let a=Math.min(was.start,onto.start), b=Math.max(was.end,onto.end), taken;
+ for(let grew=true;grew;){ taken=data[part].notes.filter(o=>o!==n&&o.p===n.p&&o.start<b&&o.end>a);
+  const a2=Math.min(a,...taken.map(o=>o.start)), b2=Math.max(b,...taken.map(o=>o.end)); grew=a2<a||b2>b; a=a2; b=b2 }
+ return {a,b,taken} }
 roll.onpointermove=e=>{ const m=mouse(e);
  if(scroll){const [s,w]=scroll.view; pan=Math.max(0,Math.min(s-(e.clientX-scroll.x)/roll.clientWidth*w,duration()-w));return}
  if(drag&&!e.buttons){endDrag();return}                     // the button came up without us hearing
@@ -733,7 +833,10 @@ roll.onpointermove=e=>{ const m=mouse(e);
   sel=new Set(drag.keep); for(const n of data[part].notes){const b=box(n); if(b.x<x1&&b.x+b.w>x0&&b.y<y1&&b.y+b.h>y0)sel.add(n)}}
  else{const key=drag.type==='right'?'end':'start', want=drag.lead[key]+dt; let d=(on?gridTime(want):want)-drag.lead[key];
   if(drag.type==='move'){d=Math.max(d,-Math.min(...drag.base.map(b=>b.start))); const dp=Math.round((drag.y-m.y)/rowH());
-   for(const b of drag.base){b.n.start=b.start+d; b.n.end=b.end+d; setPitch(b.n,b.p+dp); if(b.n.p===b.p){b.n.string=b.string;b.n.fret=b.fret; if(b.fret==null){delete b.n.string;delete b.n.fret}}}}
+   for(const b of drag.base){b.n.start=b.start+d; b.n.end=b.end+d; setPitch(b.n,b.p+dp); if(b.n.p===b.p){b.n.string=b.string;b.n.fret=b.fret; if(b.fret==null){delete b.n.string;delete b.n.fret}}}
+   const {n,start,end}=drag.lead, on_=drag.base.length===1&&m.y>=RULER&&n.p===drag.base[0].p&&(m.t<start||m.t>end)   /* same row, moved off itself */
+    &&hit(m.x,m.y,data[part].notes.filter(o=>o!==n&&o.p===n.p));
+   drag.onto=on_?{note:on_.n,...joinSpan(n,{start,end},on_.n)}:null}
   else for(const b of drag.base){ if(drag.type==='right')b.n.end=Math.max(b.n.start+.03,b.end+d); else b.n.start=Math.max(0,Math.min(b.end-.03,b.start+d)) }
   lit=null} };
 roll.onpointerup=e=>{ if(drag&&e.button===(drag.right?2:0))endDrag() };
@@ -745,7 +848,10 @@ function endDrag(){ if(!drag)return; const d=drag; drag=null;
   else if(d.shift&&Math.abs(d.t-audio.currentTime)>.05)setLoop(audio.currentTime,d.t);   // shift-click: from the playhead to here
   else audio.currentTime=d.t }
  else if(d.type==='box'){ if(!d.moved&&!d.adding){sel.clear(); audio.currentTime=d.t} }
- else if(d.moved){commit(d.before); if(d.type==='move')fitRange()}
+ else if(d.moved){ if(d.onto){ const n=d.lead.n, {a,b,taken}=d.onto, all=[n,...taken], pinned=all.find(o=>o.pin!=null);
+   n.vel=Math.max(...all.map(o=>o.vel)); n.start=a; n.end=b; if(pinned){n.pin=pinned.pin; n.string=pinned.string; n.fret=pinned.fret}
+   data[part].notes=data[part].notes.filter(o=>!taken.includes(o)); sel=new Set([n]); last=n; say(`Joined ${all.length} notes. Ctrl+Z splits them again.`) }
+  commit(d.before); if(d.type==='move')fitRange()}
  else if(d.plain)sel=new Set([d.lead.n]) }
 roll.onlostpointercapture=()=>{scroll=null;roll.style.cursor='';endDrag()};
 roll.ondblclick=e=>{const m=mouse(e); if(m.y<RULER)return; const h=hit(m.x,m.y); if(h){sel=new Set([h.n]);remove()}else addNote(m.t,pitchAt(m.y))};
@@ -771,10 +877,10 @@ function openMenuAt(e){ const m=mouse(e), h=m.y>=RULER&&hit(m.x,m.y); if(audio.p
  if(h){ if(!sel.has(h.n))sel=new Set([h.n]); last=h.n; const cut=snapping(e)?gridTime(m.t):m.t, at=cut>h.n.start+.03&&cut<h.n.end-.03?cut:(h.n.start+h.n.end)/2;
   openMenu(e.clientX,e.clientY,[...(data[part].tuning?[['Set fret position…','',()=>fretChoices(e.clientX,e.clientY,h.n)],
    ...(h.n.pin!=null?[['Remove fret mark','',()=>mark(h.n,null)]]:[])]:[]),['Delete','Del',remove],['Cut','Ctrl+X',()=>{copy();remove()}],['Copy','Ctrl+C',copy],['Duplicate','Ctrl+D',duplicate],
-   ['Join','Ctrl+J',join,sel.size<2],['Split here','Ctrl+E',()=>split(at)],['Extend to next note','',extend],['Longer','Shift+→',()=>resize(1)],['Shorter','Shift+←',()=>resize(-1)],
+   ['Join','Ctrl+J',join,sel.size<2],['Split here','Ctrl+E',()=>split(at)],['Split all rows at playhead','',()=>splitRows(audio.currentTime)],['Split into pieces…','',()=>splitChoices(e.clientX,e.clientY)],['Extend to next note','',extend],['Longer','Shift+→',()=>resize(1)],['Shorter','Shift+←',()=>resize(-1)],
    ['Octave up','Shift+↑',()=>transpose(12)],['Octave down','Shift+↓',()=>transpose(-12)],['Snap to grid','Q',quantize],
    [`Cut all above ${h.n.pitch}`,'',()=>trim(true,h.n.p)],[`Cut all below ${h.n.pitch}`,'',()=>trim(false,h.n.p)],['Cut out marked time','Shift+Del',cutTime,!loop]]) }
- else openMenu(e.clientX,e.clientY,[['Add note here','double-click',()=>addNote(m.t,pitchAt(m.y))],
+ else openMenu(e.clientX,e.clientY,[['Add note here','double-click',()=>addNote(m.t,pitchAt(m.y))],['Split all rows at playhead','',()=>splitRows(audio.currentTime)],
   [`Cut all above ${nname(pitchAt(m.y))}`,'',()=>trim(true,pitchAt(m.y))],[`Cut all below ${nname(pitchAt(m.y))}`,'',()=>trim(false,pitchAt(m.y))],['Paste here','Ctrl+V',()=>paste(snapping(e)?gridTime(m.t):m.t),!clip.length],
   ['Select all','Ctrl+A',selectAll],['Undo','Ctrl+Z',undo,!undone.length],['Redo','Ctrl+Y',redo,!redone.length],['Clear loop','Esc',clearLoop,!loop],...(data[part].notes.some(n=>n.pin!=null)?[['Remove all fret marks','',unmarkAll]]:[]),['Cut out marked time','Shift+Del',cutTime,!loop]]) }
 /* the right button is handled above, so keep the browser's own menu away, even if the drag ends outside the notes */
@@ -795,7 +901,7 @@ addEventListener('keydown',e=>{ if($('ask').open||$('stage').hidden||!data||/INP
  else if(k==='q')run=quantize;
  else if(sel.size)run={arrowup:()=>transpose(s?12:1),arrowdown:()=>transpose(s?-12:-1),arrowleft:()=>s?resize(-1):nudge(-1),arrowright:()=>s?resize(1):nudge(1)}[k];
  if(run){e.preventDefault();closeMenu();if(!drag)run()} });
-$('undo').onclick=undo; $('redo').onclick=redo; $('cuttime').onclick=cutTime;
+$('snap').onchange=syncSnap; syncSnap(); $('undo').onclick=undo; $('redo').onclick=redo; $('cuttime').onclick=cutTime;
 
 function drawRoll(){ const W=roll.clientWidth,r=devicePixelRatio||1;
  if(roll.width!==Math.round(W*r)){roll.width=W*r;roll.height=H*r}
@@ -803,6 +909,8 @@ function drawRoll(){ const W=roll.clientWidth,r=devicePixelRatio||1;
  const [s,w]=shown(), x=t=>(t-s)/w*W, d=duration(), h=rowH();
  g.fillStyle=pal.wave+'55'; for(let p=range[0];p<=range[1];p++)if(NAMES[p%12].endsWith('#'))g.fillRect(0,rowY(p),W,h);
  g.fillStyle=pal.wave;for(let px=0;px<W;px+=3){const v=wave[Math.floor((s+px/W*w)/d*wave.length)]||0;g.fillRect(px,H-30-v*24,2,v*48+1)}
+ if($('snap').checked)for(const sec of beatmap){ const step=60/sec.bpm/slots(), end=Math.min(s+w,sec.b); if(W/w*step<7)continue;
+  g.fillStyle=pal.soft+'14'; for(let i=Math.ceil((Math.max(s,sec.a)-sec.t0)/step);sec.t0+i*step<end;i++)g.fillRect(x(sec.t0+i*step),RULER,1,H-RULER)}
  for(const sec of beatmap){ const beat=60/sec.bpm, end=Math.min(s+w,sec.b); if(W/w*beat<8)continue;
   for(let i=Math.ceil((Math.max(s,sec.a)-sec.t0)/beat);sec.t0+i*beat<end;i++){g.fillStyle=pal.soft+(((i%timing.beats)+timing.beats)%timing.beats?'22':'66');g.fillRect(x(sec.t0+i*beat),RULER,1,H-RULER)}}
  const region=drag?.type==='loop'&&drag.moved?[drag.t,drag.b].sort((a,b)=>a-b):loop;
@@ -819,9 +927,10 @@ function drawRoll(){ const W=roll.clientWidth,r=devicePixelRatio||1;
   g.fillStyle=live?pal.s[n.string??(n.p%6)]:pal.soft; g.globalAlpha=live?1:.4; if(on){g.shadowColor=g.fillStyle;g.shadowBlur=14}
   g.beginPath();g.roundRect(b.x,b.y,b.w,b.h,Math.min(5,b.h/2));g.fill();g.shadowBlur=0;
   if(sel.has(n)){g.globalAlpha=1;g.lineWidth=2;g.strokeStyle=pal.ink;g.stroke()}
-  if(b.w>24&&b.h>=8){g.fillStyle=pal.dot;g.globalAlpha=1;g.fillText(n.pitch,b.x+4,b.y+b.h/2+4)}
+  if(b.w>24&&b.h>=8){g.fillStyle=pal.dot;g.globalAlpha=1;g.fillText(noteLabel(data[part].kind,n),b.x+4,b.y+b.h/2+4)}
   g.globalAlpha=1;
   if(n.pin!=null){g.lineWidth=2;g.strokeStyle=pal.ink;g.setLineDash([3,2]);g.strokeRect(b.x-2,b.y-2,b.w+4,b.h+4);g.setLineDash([])}}
+ if(drag?.onto){const {a,b,note}=drag.onto; g.strokeStyle=pal.accent; g.lineWidth=2; g.setLineDash([5,3]); g.strokeRect(x(a)-2,rowY(note.p)-1,x(b)-x(a)+4,h+2); g.setLineDash([])}
  g.fillStyle=pal.soft; for(let p=range[0];p<=range[1];p++)if(p%12===0)g.fillText(nname(p),3,rowY(p)+h-2);
  if(drag?.type==='box'&&drag.moved){g.fillStyle=pal.accent+'22';g.strokeStyle=pal.accent;g.lineWidth=1;g.fillRect(drag.x,drag.y,drag.x2-drag.x,drag.y2-drag.y);g.strokeRect(drag.x,drag.y,drag.x2-drag.x,drag.y2-drag.y)}
  g.fillStyle=pal.ink;g.fillRect(x(audio.currentTime),0,2,H);
@@ -831,9 +940,12 @@ function drawRoll(){ const W=roll.clientWidth,r=devicePixelRatio||1;
 let lit=null;
 function drawNeck(){ const r=data[part], t=audio.currentTime;
  let now=r.notes.filter(n=>t>=n.start&&t<n.end);
- if(!r.tuning){$('sung').textContent=now.map(n=>n.pitch).join(' ')||'–';return}
- const key=part+now.map(n=>n.start+n.pitch+n.fret+'/'+n.string+'/'+n.alt); if(key===lit)return; lit=key;
- const S=r.tuning.length, top=Math.max(15,...r.notes.map(n=>Math.max(n.fret??0,n.alt?.[1]??0))), W=1080, H=S*30+30, L=44;
+ /* a string sounds one note at a time: a newer note on it takes over from one still ringing */
+ if(r.tuning){const top=new Map(); for(const n of now){if(n.string==null)continue; const m=top.get(n.string); if(!m||n.start>=m.start)top.set(n.string,n)}
+  now=now.filter(n=>n.string==null||top.get(n.string)===n)}
+ if(!r.tuning){$('sung').textContent=now.map(n=>noteLabel(r.kind,n)).join(r.kind==='drums'?' + ':' ')||'–';return}
+ const key=part+now.map(n=>n.start+n.pitch+n.fret+'/'+n.string); if(key===lit)return; lit=key;
+ const S=r.tuning.length, top=Math.max(15,...r.notes.map(n=>n.fret??0)), W=1080, H=S*30+30, L=44;
  const fx=f=>L+(W-L-6)*(1-2**(-f/12))/(1-2**(-top/12)), y=s=>15+(S-1-s)*30;
  let o=`<rect x="${L}" y="0" width="${W-L}" height="${S*30}" rx="14" style="fill:var(--board)"/>`;
  for(const f of [3,5,7,9,12,15,17,19,21])if(f<=top){const cx=(fx(f-1)+fx(f))/2;
@@ -843,8 +955,6 @@ function drawNeck(){ const r=data[part], t=audio.currentTime;
  r.tuning.forEach((m,s)=>{o+=`<line x1="${L}" x2="${W}" y1="${y(s)}" y2="${y(s)}" style="stroke:var(--s${s})" stroke-width="${1+(S-1-s)*.45}"/><text x="10" y="${y(s)+5}" font-size="14" font-weight="700" style="fill:var(--s${s})">${NAMES[m%12]}</text>`});
  const dot=(n,on)=>{if(n.fret==null)return;const cx=n.fret?(fx(n.fret-1)+fx(n.fret))/2:L-12;
   const c=`var(--s${n.string})`;o+=`<circle cx="${cx}" cy="${y(n.string)}" r="13" style="fill:${on?c:'var(--field)'};stroke:${on?'var(--dot)':c}" stroke-width="3"/><text x="${cx}" y="${y(n.string)+4}" text-anchor="middle" font-size="12" font-weight="700" style="fill:${on?'var(--dot)':'var(--ink)'}">${n.fret}</text>`};
- /* faded: the next most likely place, never on top of a note being played */
- now.forEach(n=>{ if(n.alt&&!now.some(m=>m.string===n.alt[0]&&m.fret===n.alt[1])){o+='<g opacity=".35">'; dot({string:n.alt[0],fret:n.alt[1]},true); o+='</g>'} });
  now.forEach(n=>dot(n,true));
  $('neck').setAttribute('viewBox',`0 0 ${W} ${H}`); $('neck').innerHTML=o;
 }
@@ -858,7 +968,7 @@ function drawNeck(){ const r=data[part], t=audio.currentTime;
    Settings go in localStorage as the page is left; the files are too big for that, so they go in IndexedDB. */
 let bootId=null, restoring=true;
 const booted=fetch('/boot').then(r=>r.json()).then(j=>bootId=j.id).catch(()=>null);
-const FIELDS=['mix','sg','sv','tempo','grid','short-notes','beats','bass5','lyric-opt','guitar-tuning','custom-tuning','speed','snap'];
+const FIELDS=['mix','sg','sv','tempo','grid','short-notes','beats','bass5','lyric-opt','guitar-tuning','custom-tuning','speed','snap','snap-size'];
 function store(mode,run){ return new Promise((done,fail)=>{ const open=indexedDB.open('tabber',1);
  open.onupgradeneeded=()=>open.result.createObjectStore('session'); open.onerror=()=>fail(open.error);
  open.onsuccess=()=>{const db=open.result, tx=db.transaction('session',mode), req=run(tx.objectStore('session'));
@@ -871,13 +981,20 @@ function applySettings(k){ parts3.forEach(b=>press(b,k.sources.includes(b.datase
  [...$('tracks').children].forEach((r,i)=>{if(k.tracks[i]){r.querySelector('input').value=k.tracks[i][0];r.querySelector('select').value=k.tracks[i][1]}});
  if($('tracks').hidden)syncSources(); else syncTuning(); $('speed').onchange({target:$('speed')}) }
 addEventListener('pagehide',()=>{ if(bootId&&!restoring)try{localStorage.setItem('session',JSON.stringify({boot:bootId,settings:settingsNow()}))}catch{} });
+/* If the server has been restarted, reload to get its latest code. Edits it missed are sent to it first. */
+new EventSource('/alive').onmessage=async e=>{ await booted; if(!bootId||e.data===bootId)return;
+ if(unsaved||syncTimer){await push(); if(unsaved)return}
+ location.reload() };
 (async()=>{ try{ await booted; if(!bootId)return;
   const kept=JSON.parse(localStorage.getItem('session')||'null'), open=await store('readonly',t=>t.get('open'));
   if(open&&open.boot!==bootId)await store('readwrite',t=>t.delete('open'));
   const settings=kept?.boot===bootId?kept.settings:null;
   if(settings)applySettings(settings);
   if(open?.boot===bootId&&!picking){ await (open.silent?openSaved(open.silent):choose(open.files));
-   if(settings)applySettings(settings) }   /* opening a saved song loads its old settings; yours come back on top */
+   if(settings)applySettings(settings);   /* opening a saved song loads its old settings; yours come back on top */
+   /* a run that was going when the page was left: follow it again. A finished one is already loaded above */
+   if(open.job){const res=await fetch('/jobs/'+open.job), st=res.ok&&await res.json();
+    if(st&&['queued','running','failed'].includes(st.state))watch(()=>{remember({files:open.lyrics?picked_:files,job:open.job,t0:open.t0,lyrics:open.lyrics}); return open.job},'Reconnecting',files,open.t0,open.lyrics)} }
  }catch(e){console.warn(e)} finally{restoring=false} })();
 </script>
 </html>

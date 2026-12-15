@@ -1,9 +1,9 @@
 """The web app. Start it with start.bat (or `python run.py`)."""
-import base64, hashlib, json, logging, os, re, secrets, shutil, tempfile, threading, time, uuid
+import asyncio, base64, hashlib, json, logging, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from fastapi import Body, FastAPI, Depends, File, Form, Header, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 import detect, importer, tabber
 
 app = FastAPI(title="Local audio to tab")
@@ -54,7 +54,8 @@ def saved_list():
                     "version": bool(source),
                     "number": next((n for n, key, _ in versions(source) if key == path.stem), None) if source else None, "title": title_of(path.stem) or (title_of(source) if source else ""),
                     "renamed": bool(title_of(path.stem)),
-                    "parts": list(parts), "notes": sum(parts.values())})
+                    "parts": list(parts), "notes": sum(parts.values()), "counts": parts,
+                    "edited": bool(result.get("edited")), "lyrics": bool(result.get("lyrics"))})
     return out
 
 def read_entry(key):
@@ -107,6 +108,18 @@ def saved_audio(key: str, i: int):
     return FileResponse(found[0])
 
 BOOT = uuid.uuid4().hex                     # changes on every start, so the page knows when to begin fresh
+seen = threading.Event()                    # an open page has connected; run.py then doesn't open another
+
+@app.get("/alive")
+def alive():
+    """Every open page holds this connection. The browser reconnects by itself after a restart."""
+    async def beat():
+        seen.set()
+        yield f"retry: 1000\ndata: {BOOT}\n\n"
+        while True:
+            await asyncio.sleep(15)
+            yield ":\n\n"
+    return StreamingResponse(beat(), media_type="text/event-stream", headers={"Cache-Control": "no-store"})
 
 @app.get("/boot")
 def boot():
@@ -197,6 +210,53 @@ def work(job_id, folder, paths, o):
     finally:
         shutil.rmtree(folder, ignore_errors=True)
 
+def lyrics_file(key): return SAVED / f"{key}.lyrics"   # not .json, so it isn't listed as a song
+
+def lyrics_work(job_id, folder, paths, voice, separate):
+    """Only the words: the notes aren't touched."""
+    job = jobs[job_id]
+    steps = 1 + separate
+    def step(n): return f"Step {n} of {steps}: " if steps > 1 else ""
+    def report(message, fraction=None):
+        if job.get("cancel"): raise tabber.Cancelled
+        job.update(message=message, fraction=fraction,
+                   overall=max(job.get("overall", 0), overall(message, fraction, 0)))
+    tabber.progress = report
+    try:
+        if job.get("cancel"): raise tabber.Cancelled
+        job.update(state="running", message="Starting", fraction=None)
+        log.info("job %s: lyrics only, separate=%s", job_id, separate)
+        path = paths[voice]
+        if separate: path = tabber.split(path, folder, step(1), ("vocals",))["vocals"]
+        lines = detect.lyrics(path, lambda message, fraction=None: report(step(steps) + message, fraction))
+        if job.get("cancel"): raise tabber.Cancelled
+        if lines:
+            try:
+                SAVED.mkdir(exist_ok=True)
+                lyrics_file(fingerprint(paths)).write_text(json.dumps(lines), encoding="utf-8")
+            except OSError:
+                log.exception("job %s: couldn't save the lyrics for later", job_id)
+        job.update(state="done", result={"lyrics": lines})
+        log.info("job %s: %d lines of lyrics", job_id, len(lines))
+    except tabber.Cancelled:
+        log.info("job %s: cancelled", job_id)
+        job.update(state="cancelled")
+    except Exception as err:
+        if job.get("cancel"):
+            job.update(state="cancelled")
+            return
+        log.exception("job %s failed", job_id)
+        job.update(state="failed", error=f"{type(err).__name__}: {err}")
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+def new_job():
+    job_id = uuid.uuid4().hex[:12]
+    jobs[job_id] = {"state": "queued", "message": "Waiting for the job ahead of this one", "fraction": None}
+    for old in list(jobs)[:-5]:
+        if jobs[old]["state"] in ("done", "failed"): del jobs[old]
+    return job_id
+
 def from_this_app(x_tabber: str = Header("")):
     """Other websites open in the browser can't send this header, so they can't drive the app."""
     if not x_tabber: raise HTTPException(403, "missing X-Tabber header")
@@ -214,15 +274,12 @@ def transcribe(file: list[UploadFile] = File(...), name: list[str] = Form([]), k
         if guitar_tuning != "auto": tabber.parse_guitar_tuning(guitar_tuning)
         if len(file) == 1: tabber.pick(source)
         elif not len(file) == len(name) == len(kind) or set(kind) - set(tabber.PROFILES):
-            raise ValueError("each file needs a name and a kind (guitar, bass or vocals)")
+            raise ValueError("each file needs a name and a kind (guitar, bass, vocals or drums)")
     except ValueError as err:
         raise HTTPException(422, str(err))
     folder = tempfile.mkdtemp(prefix="tabber-")
     paths = [save(f, folder, f"input{i}") for i, f in enumerate(file)]
-    job_id = uuid.uuid4().hex[:12]
-    jobs[job_id] = {"state": "queued", "message": "Waiting for the job ahead of this one", "fraction": None}
-    for old in list(jobs)[:-5]:
-        if jobs[old]["state"] in ("done", "failed"): del jobs[old]
+    job_id = new_job()
     worker.submit(work, job_id, folder, paths, dict(
         files=[f.filename or f"input{i}" for i, f in enumerate(file)],
         source=source, name=name, kind=kind, mix=mix, split_guitar=split_guitar, split_vocals=split_vocals,
@@ -231,12 +288,37 @@ def transcribe(file: list[UploadFile] = File(...), name: list[str] = Form([]), k
         auto_tempo=auto_tempo, lyrics=lyrics))
     return {"job": job_id}
 
+@app.post("/lyrics", dependencies=[Depends(from_this_app)])
+def transcribe_lyrics(file: list[UploadFile] = File(...), voice: int = 0, separate: bool = True):
+    """Starts a lyrics-only job. `voice` is which file has the singing; `separate` pulls the vocals out of a mix."""
+    if not 0 <= voice < len(file): raise HTTPException(422, "no such file")
+    folder = tempfile.mkdtemp(prefix="tabber-")
+    paths = [save(f, folder, f"input{i}") for i, f in enumerate(file)]
+    job_id = new_job()
+    worker.submit(lyrics_work, job_id, folder, paths, voice, separate)
+    return {"job": job_id}
+
+@app.get("/lyrics/{key}")
+def kept_lyrics(key: str):
+    if not re.fullmatch("[0-9a-f]{64}", key) or not lyrics_file(key).exists(): raise HTTPException(404, "no lyrics kept")
+    return json.loads(lyrics_file(key).read_text(encoding="utf-8"))
+
 @app.post("/import", dependencies=[Depends(from_this_app)])
 def import_notes(file: list[UploadFile] = File(...), bass5: bool = False, tempo: str = "", grid: int = 4,
                  beats: int = 4, guitar_tuning: str = "standard"):
-    """MIDI or .txt tab files -> the same result a transcription gives, without any audio processing."""
+    """MIDI or .txt tab files -> the same result a transcription gives, without any audio processing.
+    Any recording opened with them is sent too. The whole set gets a saved entry, so edits are kept as they're made,
+    and opening the same files again brings the edited notes back."""
     with tempfile.TemporaryDirectory(prefix="tabber-") as folder:
-        files = [(f.filename or "notes.mid", save(f, folder, f"import{i}")) for i, f in enumerate(file)]
+        sent = [(f.filename or "notes.mid", save(f, folder, f"import{i}")) for i, f in enumerate(file)]
+        files = [(n, p) for n, p in sent if Path(n).suffix.lower() in (".mid", ".midi", ".txt")]
+        audio = [(n, p) for n, p in sent if (n, p) not in files]
+        key = fingerprint([p for _, p in sent])
+        with saving:
+            if (SAVED / f"{key}.json").exists():
+                os.utime(SAVED / f"{key}.json")
+                kept = read_entry(key)["result"]
+                return {"key": key, "restored": True, "shifted": False, "result": kept}
         out = Path(folder) / "out.mid"
         try:
             result, shifted = importer.load(files, out, bass5, [t for t in tempo.split(",") if t.strip()],
@@ -246,7 +328,19 @@ def import_notes(file: list[UploadFile] = File(...), bass5: bool = False, tempo:
             raise HTTPException(422, f"{type(err).__name__}: {err}")
         result["midi_base64"] = base64.b64encode(out.read_bytes()).decode()
         log.info("imported %s", ", ".join(n for n, _ in files))
-        return {"shifted": shifted, "result": result}
+        settings = dict(source="guitar,bass,vocals,drums", mix=False, split_guitar=False, split_vocals=False, bass5=bass5,
+                        auto_tempo=not tempo.strip(), tempos=[t for t in tempo.split(",") if t.strip()], grid=grid,
+                        beats=beats, guitar_tuning=guitar_tuning, short_notes=False, lyrics=True)
+        try:
+            with saving:
+                SAVED.mkdir(exist_ok=True)
+                write_entry(key, {"settings": settings, "result": result})
+                both = audio + files                      # recording first: it names the song in the Saved menu
+                keep_audio(key, [p for _, p in both], [n for n, _ in both])
+        except OSError:
+            log.exception("couldn't save the imported song")
+            key = None
+        return {"key": key, "restored": False, "shifted": shifted, "result": result}
 
 saving = threading.Lock()
 
@@ -357,6 +451,23 @@ def cancel(job_id: str):
     if job and job["state"] in ("queued", "running"):
         job["cancel"] = True
         if job["state"] == "running": tabber.stop_separating()
+    return {"ok": True}
+
+@app.post("/restart", dependencies=[Depends(from_this_app)])
+def restart():
+    """Start a fresh copy of the app, which waits for this one to let go of the port."""
+    log.info("restart requested")
+    tabber.stop_separating()
+    command = [sys.executable, str(Path(__file__).with_name("run.py")), "--restart"]
+    options = {"cwd": Path(__file__).parent}
+    if "--console" in sys.argv:
+        command.append("--console")
+        options["creationflags"] = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
+    else:
+        options.update(creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.Popen(command, **options)
+    threading.Timer(0.5, os._exit, [0]).start()
     return {"ok": True}
 
 @app.post("/quit", dependencies=[Depends(from_this_app)])

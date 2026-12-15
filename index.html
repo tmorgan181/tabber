@@ -18,7 +18,7 @@ body{margin:0;min-height:100vh;color:var(--ink);font:15px/1.45 Jakarta,"Segoe UI
 main{max-width:max(1240px,calc(50% + 620px));margin:0 auto;padding:28px 12px 56px;display:flex;flex-direction:column;gap:16px}
 header{display:flex;align-items:center;gap:16px}
 h1{font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:0}
-#strings{display:flex;flex-direction:column-reverse;gap:3px;width:48px}#strings i{height:3px;border-radius:3px}
+#strings{display:flex;flex-direction:column-reverse;gap:3px;width:48px;margin-bottom:5px}.brand{display:flex;align-items:flex-end;gap:16px}#strings i{height:3px;border-radius:3px}
 #fname{color:var(--soft);max-width:40ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card{background:var(--card);border:1px solid var(--edge);border-radius:22px;box-shadow:var(--shadow);padding:18px 22px}
 #form{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
@@ -127,7 +127,7 @@ pre b{font-weight:700}.ca{color:var(--s0)}.cb{color:var(--s1)}.cc{color:var(--s2
 #savedlist span.file{max-width:100%;overflow-wrap:anywhere;font-weight:400}#savedlist span.file b{display:inline-block;min-width:3.6em;color:var(--ink);font-weight:700}
 </style>
 <main>
-<header><div id="strings" aria-hidden="true"></div><h1>Tabber</h1><span class="spacer"></span>
+<header><div class="brand"><div id="strings" aria-hidden="true"></div><h1>Tabber</h1></div><span class="spacer"></span>
  <span id="fname">Drop a recording, or all your tracks, anywhere</span>
  <div id="savedwrap"><button type="button" id="savedbtn" aria-expanded="false" aria-controls="savedlist">Saved</button><div id="savedlist" hidden></div></div>
  <label class="btn" id="drop" tabindex="0">Choose files<input id="file" type="file" accept="audio/*,.mid,.midi,.txt" multiple hidden></label>

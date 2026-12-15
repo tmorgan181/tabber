@@ -60,7 +60,7 @@ pre b{font-weight:700}.ca{color:var(--s0)}.cb{color:var(--s1)}.cc{color:var(--s2
 .hear button{min-height:36px;color:var(--soft)}
 .hear button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:var(--dot);font-weight:700}
 .hear .chan{display:inline-flex;align-items:center;gap:8px;margin-right:12px}.hear input{min-height:0;padding:0;width:96px;accent-color:var(--c,var(--accent));cursor:pointer}.hear input:disabled{opacity:.4;cursor:default}
-#lycard{max-height:320px;overflow-y:auto}#lycard button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:8px;min-height:32px;color:var(--soft)}
+#lybar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}#lybar[hidden]{display:none}#lycard{max-height:320px;overflow-y:auto}#lycard button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:8px;min-height:32px;color:var(--soft)}
 #lycard button.now{background:var(--chip);color:var(--ink);font-weight:700}#lycard time{display:inline-block;min-width:4em;font-variant-numeric:tabular-nums}
 #found h2{margin:0 0 10px;font-size:15px}#found p{margin:10px 0 0;color:var(--soft);font-size:13.5px}#found h2+p{margin-top:0}#found p.bad{color:var(--err)}
 .stats{display:flex;flex-wrap:wrap;gap:10px}.stat{background:var(--chip);border-radius:14px;padding:8px 18px;min-width:96px;text-align:center}
@@ -184,7 +184,8 @@ pre b{font-weight:700}.ca{color:var(--s0)}.cb{color:var(--s1)}.cc{color:var(--s2
   <p class="hint">Click another part's note to switch to it. Drag a note to move it, or its end to resize. Drop it on another note on the same line to join them and everything between. Drag empty space to select. Ctrl-click picks several, Shift-click a range of notes. Double-click adds or deletes. Right-click for more. Right-drag or Shift-drag empty space to loop, Esc clears. Shift-click empty space loops from the playhead to there. Middle-drag or Shift+wheel scrolls, Ctrl+wheel zooms, Alt ignores snap. Right-click a note and choose Set fret position to say where you play it; the other notes follow. To cut a stretch out of the song, mark it like a loop, then press Cut out marked time.</p></div>
  <div class="card" id="neckwrap"><svg id="neck" role="img" aria-label="Fretboard showing the current notes"></svg></div>
  <div class="card" id="sung" hidden></div>
- <div class="card" id="lycard" aria-label="Lyrics. Click a line to jump to it." hidden></div>
+ <div id="lybar" hidden><button type="button" id="lycopy" title="Copy the words to the clipboard, one line each">Copy lyrics</button><button type="button" id="lytxt" title="Save the words as a text file">Export lyrics</button><button type="button" id="lylrc" title="Save the words with their times, for players that show synced lyrics">Export with times (.lrc)</button></div>
+<div class="card" id="lycard" aria-label="Lyrics. Click a line to jump to it." hidden></div>
  <section class="card" id="tabcard" aria-labelledby="tabtitle">
   <header id="tabhead"><h2 id="tabtitle">Tab</h2><dl id="tabmeta"></dl></header>
   <div id="tab"></div></section>
@@ -462,7 +463,7 @@ function showFound(d,end){ const box=$('found'), kids=[];
  box.replaceChildren(...kids); box.hidden=!kids.length}
 let words=[], sungLine=-1;
 const clock=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
-function showLyrics(lines){ words=lines; sungLine=-1; $('lycard').hidden=!lines.length;
+function showLyrics(lines){ words=lines; sungLine=-1; $('lycard').hidden=!lines.length; $('lybar').hidden=!lines.length;
  $('lycard').replaceChildren(...lines.map(l=>{const b=document.createElement('button'), t=document.createElement('time');
   b.type='button'; t.textContent=clock(l.start); b.append(t,l.text); b.onclick=()=>{audio.pause(); audio.currentTime=l.start; pan=null; b.blur()};   /* parked there; Space starts it */ return b}))}
 function followLyrics(){ const i=words.findIndex(l=>audio.currentTime>=l.start&&audio.currentTime<l.end);
@@ -587,6 +588,14 @@ function show(s){part=s; sel.clear(); last=null; fitRange(); for(const b of $('p
 const save=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 const base=()=>file.name.replace(/\.[^.]+$/,'');
 $('midi').onclick=async()=>{await settled();save(midi,base()+'.mid')};
+/* Lyrics: copy the words, or save them as plain text or with times (.lrc) */
+const lyricText=()=>words.map(l=>l.text.trim()).join('\n');
+const lrcTime=t=>{const c=Math.round(t*100); return `[${String(Math.floor(c/6000)).padStart(2,'0')}:${String(Math.floor(c%6000/100)).padStart(2,'0')}.${String(c%100).padStart(2,'0')}]`};
+$('lycopy').onclick=async()=>{ const text=lyricText(); if(!text)return;
+try{await navigator.clipboard.writeText(text)}catch{const a=document.createElement('textarea'); a.value=text; document.body.append(a); a.select(); document.execCommand('copy'); a.remove()}
+say(`Copied ${words.length} ${words.length===1?'line':'lines'} of lyrics.`) };
+$('lytxt').onclick=()=>{ if(words.length)save(new Blob([lyricText()+'\n'],{type:'text/plain'}),base()+' lyrics.txt') };
+$('lylrc').onclick=()=>{ if(words.length)save(new Blob([words.map(l=>lrcTime(l.start)+l.text.trim()).join('\n')+'\n'],{type:'text/plain'}),base()+'.lrc') };
 $('txt').onclick=async()=>{await settled();save(new Blob([Object.entries(data).map(([s,r])=>`== ${s}\n${r.output}`).join('\n\n')+(words.length?'\n\n== Lyrics\n'+words.map(l=>clock(l.start)+'  '+l.text).join('\n'):'')]),base()+'.txt')};
 
 const duration=()=>isFinite(audio.duration)&&audio.duration||Math.max(1,...Object.values(data).flatMap(r=>r.notes.map(n=>n.end)));

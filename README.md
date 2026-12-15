@@ -1,6 +1,4 @@
-<p align="center"><img src="assets/icon.svg" alt="Tabber icon" width="96"></p>
-
-<h1 align="center">Tabber</h1>
+<h1 align="center"><img src="assets/icon.svg" alt="" width="40"> Tabber</h1>
 
 Turns a recording into tabs and MIDI, on your own computer. Works for guitar, bass, drums, singing and full band.
 

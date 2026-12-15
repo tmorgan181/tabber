@@ -54,7 +54,8 @@ Name: "{autoprograms}\Tabber"; Filename: "{sys}\wscript.exe"; Parameters: """{ap
 Name: "{autodesktop}\Tabber"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\launch.vbs"""; WorkingDir: "{app}"; IconFilename: "{app}\tabber.ico"; Tasks: desktopicon
 
 [Run]
-Filename: "{sys}\wscript.exe"; Parameters: """{app}\launch.vbs"""; WorkingDir: "{app}"; Description: "Open Tabber now"; Flags: nowait postinstall skipifsilent
+; started from Explorer rather than from here: see StartFromExplorer below
+Filename: "{win}\explorer.exe"; Parameters: """{app}\launch.vbs"""; Description: "Open Tabber now"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; everything the installer made. Your saved songs are handled in the code below.
@@ -65,6 +66,10 @@ Type: filesandordirs; Name: "{app}\uv-cache"
 Type: filesandordirs; Name: "{app}\stems"
 Type: filesandordirs; Name: "{app}\logs"
 Type: filesandordirs; Name: "{app}\__pycache__"
+Type: files; Name: "{app}\setup.log"
+Type: files; Name: "{app}\setup-done.flag"
+Type: files; Name: "{app}\setup-failed.flag"
+Type: files; Name: "{app}\libs.ok"
 
 [Code]
 procedure StopRunningApp;
@@ -81,20 +86,43 @@ begin
   Result := '';
 end;
 
+function LibrariesCurrent(app: String): Boolean;
+var have, want: AnsiString;
+begin
+  // Python and the libraries are already there, and the list of libraries hasn't changed since
+  Result := False;
+  if FileExists(app + '\.venv\Scripts\pythonw.exe') and
+     LoadStringFromFile(app + '\libs.ok', have) and LoadStringFromFile(app + '\requirements.txt', want) then
+    Result := have = want;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
-var code: Integer;
+var code, waited: Integer; app: String;
 begin
   if CurStep = ssPostInstall then
   begin
+    app := ExpandConstant('{app}');
+    if LibrariesCurrent(app) then Exit;
+    DeleteFile(app + '\setup-done.flag');
+    DeleteFile(app + '\setup-failed.flag');
     WizardForm.StatusLabel.Caption := 'Installing Python and the libraries. A window shows the progress; this can take 10 to 20 minutes...';
     WizardForm.FilenameLabel.Caption := '';
     WizardForm.ProgressGauge.Style := npbstMarquee;
-    if not Exec(ExpandConstant('{cmd}'), '/c ""' + ExpandConstant('{app}\setup-libraries.bat') + '""',
-                ExpandConstant('{app}'), SW_SHOWNORMAL, ewWaitUntilTerminated, code) or (code <> 0) then
-      MsgBox('Tabber is installed, but its libraries did not finish downloading.' + #13#10#13#10 +
-             'Check your internet connection, then open Tabber from the Start menu. It will pick up where this stopped.',
-             mbError, MB_OK);
+    // StartFromExplorer: a program started by this installer can't follow the folder links that Python's installer
+    // makes (Windows error 448, "untrusted mount point"), so Explorer starts it, and we wait for it to say it is done.
+    Exec(ExpandConstant('{win}\explorer.exe'), '"' + app + '\setup-libraries.bat"', '', SW_SHOWNORMAL, ewNoWait, code);
+    waited := 0;
+    while not (FileExists(app + '\setup-done.flag') or FileExists(app + '\setup-failed.flag')) and (waited < 5400) do
+    begin
+      Sleep(1000);
+      waited := waited + 1;
+    end;
     WizardForm.ProgressGauge.Style := npbstNormal;
+    if not FileExists(app + '\setup-done.flag') then
+      MsgBox('Tabber is installed, but its libraries did not finish downloading.' + #13#10#13#10 +
+             'Check your internet connection, then open Tabber from the Start menu. It picks up where this stopped, ' +
+             'and does not download again what it already has. Details are in setup.log in the Tabber folder.',
+             mbError, MB_OK);
   end;
 end;
 

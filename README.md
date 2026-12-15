@@ -47,7 +47,13 @@ download their models (about 500 MB for lyrics). You need an internet connection
 - `start-console.bat` does the same and keeps a window open showing the log.
 - `stop.bat` stops the app. The page has **Restart server** and **Quit app** buttons too.
 
-The scripts are Windows only. It has not been tested on Mac or Linux.
+**Linux and macOS (from the source):**
+
+1. Install [uv](https://docs.astral.sh/uv/) and ffmpeg (`sudo apt install ffmpeg` or `brew install ffmpeg`).
+2. Download this folder and run `./start.sh`. It opens in your browser. `./start.sh console` keeps the log in the terminal.
+3. `./stop.sh` stops the app. The **Restart server** and **Quit app** buttons work too.
+
+The app itself is plain Python and runs the same way on Linux; I ran it there and the unit tests pass. The Linux script installs the CPU build of PyTorch to keep the download small. It hasn't been tested on a Mac, and there's no installer for Linux or macOS.
 
 ## Building the installer
 
